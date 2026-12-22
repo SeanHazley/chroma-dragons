@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chroma Dragons</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#05040a;font-family:"Segoe UI",system-ui,sans-serif;color:#fff;user-select:none}
+  #gl{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .panel{position:absolute;top:16px;width:340px}
+  #pPanel{left:22px} #ePanel{right:22px;text-align:right}
+  .name{font-weight:800;letter-spacing:3px;font-size:14px;text-transform:uppercase;text-shadow:0 2px 6px #000}
+  .name small{font-weight:600;opacity:.7;letter-spacing:1px}
+  .bar{height:16px;background:#ffffff12;border:1px solid #ffffff40;margin-top:6px;position:relative;overflow:hidden;transform:skewX(-16deg)}
+  .bar>i,.bar>b{position:absolute;inset:0;transform-origin:left}
+  #ePanel .bar>i,#ePanel .bar>b{transform-origin:right}
+  .bar>b{background:#fff;opacity:.55}
+  .hp>i{background:linear-gradient(90deg,#ff2d6b,#ffb03b)}
+  #ePanel .hp>i{background:linear-gradient(270deg,#ff2d6b,#c04dff)}
+  .en{height:8px}
+  .en>i{background:linear-gradient(90deg,#36d6ff,#8a6bff)}
+  .stains{display:flex;gap:5px;margin-top:7px}
+  #ePanel .stains{justify-content:flex-end}
+  .stain{width:30px;height:6px;background:#ffffff14;position:relative;overflow:hidden;transform:skewX(-16deg)}
+  .stain>i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0)}
+  .tag{display:inline-block;padding:1px 8px;margin-top:6px;font-size:12px;font-weight:800;letter-spacing:2px;border-radius:2px}
+  #combo{position:absolute;top:10px;left:50%;transform:translateX(-50%);text-align:center}
+  #comboNum{font-size:46px;font-weight:900;font-style:italic;line-height:1;text-shadow:0 0 20px #8af,0 3px 0 #000}
+  #comboLbl{font-size:12px;letter-spacing:4px;opacity:.8}
+  #burstBar{width:280px;height:10px;margin:8px auto 0;border:1px solid #ffffff50;position:relative;overflow:hidden;transform:skewX(-16deg)}
+  #burstFill{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#ff2d4b,#ff8a1e,#ffe330,#2dff7a,#2d8bff,#b64dff)}
+  #burstLbl{font-size:12px;font-weight:800;letter-spacing:3px;margin-top:5px;height:16px}
+  #burstLbl.ready{animation:rb .5s linear infinite}
+  @keyframes rb{0%{color:#ff2d4b}20%{color:#ffe330}40%{color:#2dff7a}60%{color:#2d8bff}80%{color:#b64dff}100%{color:#ff2d4b}}
+  #lane{position:absolute;bottom:18px;transform:translateX(-50%)}
+  #wheel{position:absolute;bottom:10px;right:10px;pointer-events:auto;cursor:pointer}
+  #burstBar,#burstLbl{pointer-events:auto;cursor:pointer}
+  #burstBar{height:16px!important}
+  #help{position:absolute;top:112px;left:22px;font-size:12px;line-height:1.6;opacity:.8;background:#0008;padding:8px 12px;border-left:2px solid #fff4}
+  #help b{color:#9cf}
+  #popups{position:absolute;left:0;right:0;top:27%;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .pop{font-weight:900;font-style:italic;letter-spacing:2px;animation:pop .95s ease-out forwards;text-shadow:0 0 22px currentColor,0 3px 0 #000;white-space:nowrap}
+  @keyframes pop{0%{transform:scale(1.8);opacity:0}10%{transform:scale(1);opacity:1}70%{opacity:1}100%{transform:translateY(-24px);opacity:0}}
+  .dmg{position:absolute;font-weight:900;font-style:italic;animation:dmg .85s ease-out forwards;text-shadow:0 2px 0 #000,0 0 10px currentColor;transform:translate(-50%,-50%)}
+  @keyframes dmg{0%{opacity:0;margin-top:0;scale:1.6}15%{opacity:1;scale:1}100%{opacity:0;margin-top:-60px}}
+  #flash{position:fixed;inset:0;pointer-events:none;opacity:0}
+  #overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#0006,#000c);pointer-events:auto;cursor:pointer;text-align:center}
+  #overlay h1{font-size:72px;margin:0;font-style:italic;font-weight:900;letter-spacing:6px;background:linear-gradient(90deg,#ff2d4b,#ff8a1e,#ffe330,#2dff7a,#2d8bff,#b64dff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 20px #fff4)}
+  #overlay p{max-width:720px;opacity:.85;line-height:1.6}
+  #overlay .go{margin-top:18px;font-size:20px;font-weight:800;letter-spacing:4px;animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.35}}
+  .hidden{display:none!important}
+  #fx{position:fixed;inset:0;pointer-events:none}
+  .cbtn{position:absolute;bottom:18px;left:16px;width:32px;height:32px;border-radius:50%;background:#0009;border:1px solid #fff6;text-align:center;line-height:32px;font-size:14px;font-weight:900;pointer-events:auto;cursor:pointer}
+  .cbtn:hover{background:#fff3}
+  #pauseBtn{bottom:58px}
+  #overlay{cursor:default;background:radial-gradient(#05040ac0,#05040af2);overflow:auto;justify-content:safe center;padding:12px 0;box-sizing:border-box}
+  #overlay p{margin:8px 0}
+  #overlay .sm{font-size:13px;opacity:.7}
+  .legend{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:min(1000px,94vw);margin:6px 0;font-size:12px;line-height:1.4;color:#fffc}
+  .legend svg{display:block;width:30px;height:30px;margin:0 auto 2px}
+  .legend>div>b:first-of-type{display:block;font-size:13px;color:#fff}
+  .ladder{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;width:min(1000px,94vw);margin:14px 0 8px}
+  .card{position:relative;text-align:left;padding:12px 10px 10px;background:#ffffff0d;border:2px solid transparent;cursor:pointer;min-height:104px;transition:background .15s}
+  .card:hover{background:#ffffff1c}
+  .card.on{border-color:#fff}
+  .card.locked{opacity:.4;cursor:default}
+  .card>i{position:absolute;left:0;right:0;top:0;height:5px}
+  .card>b{display:block;font-size:16px;font-weight:900;font-style:italic}
+  .card>small{opacity:.6;font-weight:700}
+  .card>span{display:block;font-size:11.5px;line-height:1.35;margin-top:6px;opacity:.8}
+  .card>em{position:absolute;right:10px;top:10px;font-weight:900;font-size:20px}
+  .natives{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:1px;margin:6px 0}
+  .natives span{margin-right:8px}.natives small{font-weight:500;opacity:.6;letter-spacing:0}
+  .sw{width:26px;height:26px;transform:rotate(45deg) scale(.75);border:3px solid transparent;cursor:pointer}
+  .sw.on{border-color:#fff}
+  .sw.no{background:#ffffff14;cursor:default}
+  @media (max-height:700px){#overlay h1{font-size:46px}.grade{font-size:60px}.legend{font-size:11px}}
+  .btns{display:flex;gap:14px;margin-top:14px}
+  .btn{cursor:pointer;padding:10px 22px;border:2px solid #fff8;font-weight:800;letter-spacing:3px;background:#0008;transition:background .15s}
+  .btn:hover{background:#fff2}
+  .btn small{opacity:.65;letter-spacing:1px;margin-left:6px}
+  #overlay .btn.go{margin:0;border-color:#ffe330;font-size:inherit;letter-spacing:3px;animation:none;color:#ffe330}
+  body:has(#overlay:not(.hidden)) #hud{opacity:.06}
+  .hint{margin-top:10px;font-size:12px;opacity:.5}
+  .grade{font-size:96px;font-weight:900;font-style:italic;line-height:1;margin:8px 0}
+  .stats{border-collapse:collapse;font-size:14px;margin:6px auto}
+  .stats td{padding:2px 14px}
+  .stats td:first-child{text-align:right;opacity:.7}
+  .stats td:last-child{text-align:left;font-weight:800}
+  #calPulse{width:70px;height:70px;border-radius:50%;background:#fff;margin:24px auto 10px}
+  #calCount{font-size:22px;font-weight:800;letter-spacing:3px}
+</style>
+<script src="config.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud">
+  <div class="panel" id="pPanel">
+    <div class="name">You <small id="pInfo"></small></div>
+    <div class="bar hp"><b id="pHpT"></b><i id="pHp"></i></div>
+    <div class="bar en"><i id="pEn"></i></div>
+    <div class="stains" id="pSt"></div>
+  </div>
+  <div class="panel" id="ePanel">
+    <div class="name"><small id="eInfo"></small> <span id="eName"></span></div>
+    <div class="bar hp"><b id="eHpT"></b><i id="eHp"></i></div>
+    <div class="bar en"><i id="eEn"></i></div>
+    <div class="stains" id="eSt"></div>
+    <div class="tag" id="ePhase">Phase I</div>
+  </div>
+  <div id="combo">
+    <div id="comboNum">0</div>
+    <div id="comboLbl">COMBO ×1.0</div>
+    <div id="burstBar"><div id="burstFill"></div></div>
+    <div id="burstLbl"></div>
+  </div>
+  <div id="popups"></div>
+  <canvas id="lane"></canvas>
+  <canvas id="wheel"></canvas>
+  <div class="cbtn" id="pauseBtn" title="Pause"><span style="letter-spacing:2px;margin-left:2px">II</span></div>
+  <div class="cbtn" id="helpBtn" title="Show / hide controls">?</div>
+  <div id="help" class="hidden">
+    <b>Left-click the rival</b> on the beat to attack · <b>click / hold floor</b> to move<br>
+    <b>Diamond</b> right-drag toward a color to shift (scroll steps, middle click picks one for you)<br>
+    <b>Triangle</b> right tap to dash · <b>Arrow</b> swipe the mouse that way, no button<br>
+    <b>Glyph</b> trace the shape, one corner per beat · <b>Echo</b> flick back the colors it sang<br>
+    <b>Rainbow bar</b> click it when full · <b>II / Esc</b> pause · <b>? / H</b> this panel<br>
+    <span style="opacity:.6">Keys also work: WASD Space C Shift J K Q E R 1–6 F</span>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+<div id="flash"></div>
+<div id="overlay"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const C = window.CONFIG;
+try { const s = localStorage.getItem('cd_inputOffset'); if (s !== null && isFinite(+s)) C.timing.inputOffset = +s; } catch (e) {}
+const $ = id => document.getElementById(id);
+const V3 = THREE.Vector3;
+let SPB = 0.5;             // seconds per beat, set by the current rival's song
+const NAMES = C.colors.names, HEX = C.colors.hex;
+const COLS = HEX.map(h => new THREE.Color(h));
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wheelDist = (a, b) => { const d = Math.abs(a - b) % 6; return Math.min(d, 6 - d); };
+function mult(att, def) {
+  const d = wheelDist(att, def), M = C.matchups;
+  return d === 3 ? M.opposite : d === 1 ? M.neighbor : d === 0 ? M.same : M.other;
+}
+function stepToward(from, to) {
+  if (from === to) return from;
+  const cw = (to - from + 6) % 6;
+  return cw <= 3 ? (from + 1) % 6 : (from + 5) % 6;
+}
+
+// =====================================================================
+// AUDIO — synthesized, beat-locked
+// =====================================================================
+let actx = null, musicBus, sfxBus, noiseBuf, t0 = 0, lat = 0, nextStep = 0;
+const COLOR_NOTES = [69, 72, 74, 76, 79, 81];
+// ladder progress, remembered between visits
+const save = { beaten: [], best: {}, native: C.player.nativeColor };
+try { const s = JSON.parse(localStorage.getItem('cd_progress') || 'null'); if (s && Array.isArray(s.beaten)) Object.assign(save, s); } catch (e) {}
+const store = () => { try { localStorage.setItem('cd_progress', JSON.stringify(save)); } catch (e) {} };
+const unlocked = i => i === 0 || save.beaten.includes(i - 1);
+const natives = () => [C.player.nativeColor, ...C.rivals.filter((r, i) => !r.prismatic && save.beaten.includes(i)).map(r => r.color)];
+if (!natives().includes(save.native)) save.native = C.player.nativeColor;
+let sel = Math.max(0, C.rivals.findIndex((r, i) => !save.beaten.includes(i)));
+let rival = C.rivals[sel], song = null, delayNode = null;
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+function initAudio() {
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = actx.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
+  const master = actx.createGain(); master.gain.value = C.audio.master;
+  musicBus = actx.createGain(); musicBus.gain.value = C.audio.music;
+  sfxBus = actx.createGain(); sfxBus.gain.value = C.audio.sfx;
+  // beat-synced echo on effects so they ring in time with the track
+  const dly = delayNode = actx.createDelay(2);
+  const fb = actx.createGain(); fb.gain.value = 0.28;
+  const wet = actx.createGain(); wet.gain.value = 0.22;
+  const dlf = actx.createBiquadFilter(); dlf.type = 'lowpass'; dlf.frequency.value = 2500;
+  sfxBus.connect(dly); dly.connect(dlf); dlf.connect(fb); fb.connect(dly); dlf.connect(wet); wet.connect(comp);
+  musicBus.connect(comp); sfxBus.connect(comp); comp.connect(master); master.connect(actx.destination);
+  noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  lat = actx.outputLatency || actx.baseLatency || 0;
+  startSong(rival.song);
+  setInterval(scheduler, 25);
+}
+// every fight starts its song from bar 1, so beat 0 is always a downbeat
+function startSong(s) {
+  song = s; SPB = 60 / s.bpm;
+  s.bars = s.prog.map(b => ({ root: b[0] + s.key, ch: b.slice(1).map(n => n + s.key) }));
+  const n = actx.currentTime;
+  t0 = n + 0.2; nextStep = 0; game.lastBeat = -1; trail.length = 0;
+  delayNode.delayTime.setValueAtTime(SPB * 0.75, n);
+  musicBus.gain.cancelScheduledValues(n); musicBus.gain.setValueAtTime(0, n); musicBus.gain.setValueAtTime(C.audio.music, t0 - 0.01);
+}
+const cnote = c => COLOR_NOTES[c] + (song ? song.key : 0);   // each color sings its own note, in the song's key
+const songTime = () => actx.currentTime - lat - t0;
+const now = () => actx.currentTime;
+
+function osc(type, f, t, dur, vol, o = {}) {
+  const bus = o.bus || musicBus, attack = o.attack || 0.004;
+  const s = actx.createOscillator(); s.type = type;
+  s.frequency.setValueAtTime(f, t);
+  if (o.slide) s.frequency.exponentialRampToValueAtTime(o.slide, t + attack + dur);
+  if (o.detune) s.detune.value = o.detune;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + dur);
+  let n = s;
+  if (o.filter) { const fl = actx.createBiquadFilter(); fl.type = o.filter; fl.frequency.value = o.cut || 2000; fl.Q.value = o.q || 1; s.connect(fl); n = fl; }
+  n.connect(g); g.connect(bus); s.start(t); s.stop(t + attack + dur + 0.03);
+}
+function nz(t, dur, vol, o = {}) {
+  const s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const fl = actx.createBiquadFilter(); fl.type = o.type || 'highpass';
+  fl.frequency.setValueAtTime(o.cut || 7000, t);
+  if (o.sweep) fl.frequency.exponentialRampToValueAtTime(o.sweep, t + dur);
+  fl.Q.value = o.q || 0.7;
+  const g = actx.createGain(); const a = o.attack || 0.002;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dur);
+  s.connect(fl); fl.connect(g); g.connect(o.bus || musicBus); s.start(t, Math.random() * 0.5); s.stop(t + a + dur + 0.03);
+}
+
+const menuState = () => game.state === 'title' || game.state === 'calib';
+function intensity() {
+  if (game.state === 'title') return 4;      // song preview behind the ladder
+  if (game.state === 'won' || game.state === 'lost') return 1;
+  if (game.state === 'echo') return 1;       // strip the mix back so the sung colors are clear
+  let i = (enemy.phase - 1) + Math.floor(player.combo / C.audio.comboPerLayer);
+  if (game.state === 'burst') i += 2;
+  if (game.state === 'glyph') i = Math.max(1, i - 1);
+  return Math.min(5, i);
+}
+const kick = (t, v) => { osc('sine', 165, t, 0.3, 0.95 * v, { slide: 40 }); nz(t, 0.015, 0.2 * v, { cut: 2500 }); };
+function scheduleStep(k, t) {
+  const s = k % 16, S = song, bar = Math.floor(k / 16), P = S.bars[bar % S.bars.length], I = intensity();
+  if (game.state === 'calib') { if (s % 4 === 0) kick(t, 1); return; }
+  if (s % 2) t += S.swing * SPB / 4;         // swing only moves the in-between 16ths, never the beat
+  if (S.kick[s] === 'x') kick(t, s % 4 ? 0.6 : 1);
+  if (S.bass[s] !== '.' || I >= 4) {
+    const on = S.bass[s] !== '.', n = P.root + (S.bass[s] === 'o' ? 12 : 0);
+    osc(S.bassWave, mtof(n), t, SPB * 0.2, (S.bassWave === 'triangle' ? 0.42 : S.bassWave === 'square' ? 0.15 : 0.2) * (on ? 1 : 0.45), { filter: 'lowpass', cut: 260 + I * 200, q: 7 });
+  }
+  if (I >= 1 && S.hat[s] === 'x') nz(t, s % 4 === 2 ? 0.09 : 0.03, s % 4 === 2 ? 0.13 : 0.07, { cut: 8000 });
+  if (I >= 1 && s === 0) pad(P, t, 0.035);
+  if (I >= 2 && S.snare[s] === 'x') { const v = s % 8 === 4 ? 1 : 0.5; nz(t, 0.16, 0.38 * v, { type: 'bandpass', cut: 1600, q: 1.2 }); osc('triangle', 210, t, 0.08, 0.25 * v, { slide: 120 }); }
+  if (I >= 3) osc('square', mtof(P.ch[s % 3] + 12 * ((s >> 2) % 2) + 12), t, 0.09, 0.045, { filter: 'lowpass', cut: 2600 });
+  if (I >= 4 && S.stab[s] === 'x') for (const n of P.ch) osc('sawtooth', mtof(n + 12), t, 0.12, 0.035, { filter: 'lowpass', cut: 3200, detune: rand(-8, 8) });
+  if (I >= 5 && s % 2 === 0) {
+    const n = S.lead[(s / 2 + (bar % 2) * 8) % 16];
+    if (n !== null) osc(S.leadWave, mtof(69 + S.key + n), t, SPB * 0.4, S.leadWave === 'triangle' ? 0.11 : 0.05, { filter: 'lowpass', cut: 3800, q: 3 });
+  }
+}
+function pad(P, t, v) { for (const n of P.ch) osc('triangle', mtof(n), t, SPB * 3.8, v, { attack: 0.3, filter: 'lowpass', cut: 1400, detune: rand(-6, 6) }); }
+function scheduler() {
+  if (!actx) return;
+  const ahead = actx.currentTime + 0.12;
+  while (t0 + nextStep * SPB / 4 < ahead) {
+    if (nextStep >= 0) scheduleStep(nextStep, Math.max(actx.currentTime, t0 + nextStep * SPB / 4));
+    nextStep++;
+  }
+}
+const curChord = () => song.bars[Math.floor(Math.max(0, songTime()) / (SPB * 4)) % song.bars.length];
+const audioAt = st => Math.max(now(), t0 + st);   // audio-clock time that will be heard at song time st
+const SFX = {
+  shift(c, onBeat) { const t = now(), f = mtof(cnote(c));
+    osc('triangle', f * 0.5, t, 0.12, onBeat ? 0.32 : 0.12, { bus: sfxBus, slide: f });
+    if (onBeat) osc('sine', f * 2, t, 0.25, 0.12, { bus: sfxBus }); },
+  tele(c, fake) { const t = now(), f = mtof(cnote(c) - 12);
+    osc('square', f, t, 0.18, 0.08, { bus: sfxBus, filter: 'lowpass', cut: 2200 });
+    osc('sine', f * 2, t, fake ? 0.1 : 0.3, 0.1, { bus: sfxBus }); },
+  launch() { nz(now(), 0.25, 0.25, { type: 'bandpass', cut: 500, sweep: 2500, q: 2, bus: sfxBus }); },
+  parry() { const t = now(), P = curChord();
+    P.ch.forEach((n, i) => { osc('triangle', mtof(n + 24), t + i * 0.035, 0.7, 0.24, { bus: sfxBus }); osc('sine', mtof(n + 36), t + i * 0.035, 0.5, 0.08, { bus: sfxBus }); });
+    osc('sine', 120, t, 0.4, 0.7, { bus: sfxBus, slide: 50 });
+    nz(t, 0.5, 0.25, { cut: 5000, sweep: 12000, bus: sfxBus }); },
+  hit(m) { const t = now();
+    if (m >= 2) { osc('sine', 200, t, 0.5, 1.0, { bus: sfxBus, slide: 32 }); osc('square', 90, t, 0.25, 0.25, { bus: sfxBus, filter: 'lowpass', cut: 900, slide: 40 });
+      nz(t, 0.4, 0.7, { type: 'lowpass', cut: 4000, sweep: 200, bus: sfxBus }); }
+    else if (m >= 1) { osc('sine', 230, t, 0.22, 0.6, { bus: sfxBus, slide: 60 }); nz(t, 0.14, 0.4, { type: 'bandpass', cut: 1800, bus: sfxBus }); }
+    else { osc('sine', 140, t, 0.1, 0.22, { bus: sfxBus, slide: 100 }); nz(t, 0.06, 0.12, { type: 'lowpass', cut: 500, bus: sfxBus }); } },
+  claw() { nz(now(), 0.12, 0.45, { type: 'bandpass', cut: 3500, sweep: 700, q: 1.5, bus: sfxBus }); },
+  breath(c) { const t = now(); nz(t, 0.35, 0.35, { type: 'bandpass', cut: 1400, sweep: 350, q: 1, bus: sfxBus });
+    osc('sawtooth', mtof(cnote(c) - 24), t, 0.25, 0.12, { bus: sfxBus, filter: 'lowpass', cut: 1200 }); },
+  dash(onBeat) { nz(now(), 0.18, onBeat ? 0.4 : 0.25, { type: 'bandpass', cut: 500, sweep: 3500, q: 1.5, bus: sfxBus }); },
+  dodge() { osc('sine', 1100, now(), 0.12, 0.2, { bus: sfxBus, slide: 2400 }); },
+  miss() { osc('square', 300, now(), 0.16, 0.1, { bus: sfxBus, slide: 140, filter: 'lowpass', cut: 1200 }); },
+  fail() { osc('square', 110, now(), 0.08, 0.12, { bus: sfxBus, filter: 'lowpass', cut: 800 }); },
+  roar() { const t = now(); osc('sawtooth', 110, t, 1.3, 0.35, { bus: sfxBus, slide: 48, filter: 'lowpass', cut: 900 });
+    osc('sawtooth', 116, t, 1.3, 0.3, { bus: sfxBus, slide: 52, filter: 'lowpass', cut: 700 }); nz(t, 1.0, 0.3, { type: 'lowpass', cut: 1200, sweep: 200, bus: sfxBus }); },
+  burstNote(i, c) { const t = now(), f = mtof(cnote(c) + (i >= 3 ? 12 : 0));
+    osc('triangle', f, t, 0.35, 0.3, { bus: sfxBus }); osc('sine', f * 2, t, 0.4, 0.12, { bus: sfxBus }); },
+  riser() { const t = now(); nz(t, SPB * 2, 0.3, { cut: 400, sweep: 9000, attack: SPB * 1.8, bus: sfxBus }); },
+  // on-beat hits ring out as a chord tone, snapped onto the beat so early presses still land in time
+  note(tier, voice, when) { if (!tier || !C.judgement.musicalHits) return;
+    const P = curChord(), n = P.ch[voice % 3] + 24 + (tier === 'perfect' ? 12 : 0);
+    osc('triangle', mtof(n), when, 0.28, tier === 'perfect' ? 0.2 : 0.13, { bus: sfxBus });
+    if (tier === 'perfect') osc('sine', mtof(n + 7), when, 0.32, 0.07, { bus: sfxBus }); },
+  slamTele() { const t = now(); osc('sawtooth', 70, t, 0.35, 0.25, { bus: sfxBus, filter: 'lowpass', cut: 600 });
+    osc('square', 1400, t, 0.08, 0.08, { bus: sfxBus }); osc('square', 1400, t + 0.1, 0.08, 0.08, { bus: sfxBus }); },
+  // scheduled ahead on the audio clock, so these land exactly on their beat
+  thump(c, slam, when) { osc('sine', slam ? 110 : 150, when, slam ? 0.3 : 0.13, slam ? 0.6 : 0.32, { bus: sfxBus, slide: slam ? 35 : 60 });
+    if (!slam) osc('triangle', mtof(cnote(c) - 12), when, 0.14, 0.14, { bus: sfxBus }); },
+  sing(c, when) { const f = mtof(cnote(c)); osc('sawtooth', f, when, 0.32, 0.12, { bus: sfxBus, filter: 'lowpass', cut: 1800, q: 4, attack: 0.012 });
+    osc('sine', f / 2, when, 0.36, 0.22, { bus: sfxBus, attack: 0.01 }); },
+  reflect(c) { const t = now(), f = mtof(cnote(c)); osc('triangle', f, t, 0.3, 0.25, { bus: sfxBus, slide: f * 2 }); nz(t, 0.16, 0.4, { type: 'bandpass', cut: 1200, sweep: 6000, q: 2, bus: sfxBus }); },
+  blast(n) { const t = now(), P = curChord();
+    osc('sine', 90, t, 1.6, 1.0, { bus: sfxBus, slide: 28 });
+    nz(t, 1.4, 0.8, { type: 'lowpass', cut: 9000, sweep: 150, bus: sfxBus });
+    P.ch.forEach(x => { osc('sawtooth', mtof(x + 12), t, 1.4, 0.07 + n * 0.012, { bus: sfxBus, filter: 'lowpass', cut: 3000 }); osc('triangle', mtof(x + 24), t + 0.05, 1.2, 0.12, { bus: sfxBus }); }); },
+};
+
+// =====================================================================
+// THREE SETUP
+// =====================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, canvas: $('gl') });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07040f);
+scene.fog = new THREE.Fog(0x07040f, 45, 130);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
+camera.position.set(0, 8, -26);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), C.fx.bloomStrength, 0.4, 0.85);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+});
+
+function glowTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const GLOW = glowTex();
+
+// ---------- arena ----------
+const hemi = new THREE.HemisphereLight(0x8d8cff, 0x1a0c22, 1.1); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(10, 30, 8); scene.add(sun);
+const ARENA_R = 40;
+const floorTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
+  g.fillStyle = '#0b0915'; g.fillRect(0, 0, 1024, 1024);
+  g.translate(512, 512);
+  for (let r = 48; r < 512; r += 48) { g.strokeStyle = r % 192 === 0 ? 'rgba(170,140,255,.55)' : 'rgba(120,100,220,.22)'; g.lineWidth = r % 192 === 0 ? 3 : 1.5; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.strokeStyle = i % 4 === 0 ? 'rgba(170,140,255,.4)' : 'rgba(120,100,220,.15)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(Math.cos(a) * 48, Math.sin(a) * 48); g.lineTo(Math.cos(a) * 510, Math.sin(a) * 510); g.stroke(); }
+  for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3; g.fillStyle = HEX[i]; g.globalAlpha = 0.5; g.beginPath(); g.arc(Math.cos(a) * 440, Math.sin(a) * 440, 20, 0, Math.PI * 2); g.fill(); }
+  g.globalAlpha = 1; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 505, 0, Math.PI * 2); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+})();
+const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, emissiveMap: floorTex, emissive: 0xffffff, emissiveIntensity: 0.15, roughness: 0.6, metalness: 0.3 });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(ARENA_R + 2, 96), floorMat);
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const pillars = [];
+for (let i = 0; i < 12; i++) {
+  const a = i / 12 * Math.PI * 2, x = Math.cos(a) * (ARENA_R + 6), z = Math.sin(a) * (ARENA_R + 6);
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 14, 8), new THREE.MeshStandardMaterial({ color: 0x151022, roughness: 0.6 }));
+  p.position.set(x, 7, z); scene.add(p);
+  const cm = new THREE.MeshStandardMaterial({ color: COLS[i % 6], emissive: COLS[i % 6], emissiveIntensity: 0.5 });
+  const cr = new THREE.Mesh(new THREE.OctahedronGeometry(1.4), cm); cr.position.set(x, 16.5, z); scene.add(cr);
+  pillars.push({ cr, cm, i });
+}
+{ // stars
+  const n = 1500, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const v = new V3().randomDirection().multiplyScalar(rand(150, 250)); v.y = Math.abs(v.y) * 0.8 + 5; pos.set([v.x, v.y, v.z], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.9, color: 0xb0a8ff, fog: false })));
+}
+
+// ---------- particles ----------
+class Particles {
+  constructor(max, size) {
+    Object.assign(this, { max, i: 0, pos: new Float32Array(max * 3), col: new Float32Array(max * 3), vel: new Float32Array(max * 3), base: new Float32Array(max * 3), life: new Float32Array(max), ml: new Float32Array(max), grav: new Float32Array(max), drag: new Float32Array(max) });
+    for (let i = 0; i < max; i++) this.pos[i * 3 + 1] = -999;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
+    this.geo = g;
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size, map: GLOW, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    pts.frustumCulled = false; scene.add(pts);
+  }
+  emit(p, color, n, o = {}) {
+    const speed = o.speed ?? 6, life = o.life ?? 0.6, c = color instanceof THREE.Color ? color : COLS[color];
+    for (let k = 0; k < n; k++) {
+      const i = this.i; this.i = (i + 1) % this.max;
+      const d = o.dir ? o.dir.clone().addScaledVector(new V3().randomDirection(), o.spread ?? 0.4).normalize() : new V3().randomDirection();
+      const sp = speed * rand(0.35, 1);
+      const j = o.jitter ?? 0.2;
+      this.pos.set([p.x + rand(-j, j), p.y + rand(-j, j), p.z + rand(-j, j)], i * 3);
+      this.vel.set([d.x * sp, d.y * sp, d.z * sp], i * 3);
+      const b = (o.bright ?? 1) * C.fx.particleBrightness;
+      this.base.set([c.r * b, c.g * b, c.b * b], i * 3);
+      this.life[i] = this.ml[i] = life * rand(0.6, 1.2); this.grav[i] = o.grav ?? 0; this.drag[i] = o.drag ?? 2;
+    }
+  }
+  update(dt) {
+    const { pos, vel, col, base, life, ml, grav, drag } = this;
+    for (let i = 0; i < this.max; i++) {
+      if (life[i] <= 0) continue;
+      life[i] -= dt; const k = i * 3;
+      if (life[i] <= 0) { pos[k + 1] = -999; col[k] = col[k + 1] = col[k + 2] = 0; continue; }
+      const dr = Math.max(0, 1 - drag[i] * dt);
+      vel[k] *= dr; vel[k + 1] = vel[k + 1] * dr - grav[i] * dt; vel[k + 2] *= dr;
+      pos[k] += vel[k] * dt; pos[k + 1] += vel[k + 1] * dt; pos[k + 2] += vel[k + 2] * dt;
+      const f = life[i] / ml[i];
+      col[k] = base[k] * f; col[k + 1] = base[k + 1] * f; col[k + 2] = base[k + 2] * f;
+    }
+    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true;
+  }
+}
+const sparks = new Particles(5000, 0.3);
+const glows = new Particles(1200, 1.0);
+
+// ---------- dragons ----------
+const stainGeo = new THREE.BoxGeometry(0.08, 0.08, 0.75);
+const stainMats = COLS.map(c => new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(1.1) }));
+function makeDragon(ci, scale, eyeHex) {
+  const col = COLS[ci].clone();
+  const body = new THREE.MeshStandardMaterial({ color: col.clone(), roughness: 0.32, metalness: 0.35, emissive: col.clone(), emissiveIntensity: 0.08 });
+  const belly = new THREE.MeshStandardMaterial({ color: 0x1d1828, roughness: 0.7 });
+  const bone = new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.4 });
+  const wing = new THREE.MeshStandardMaterial({ color: col.clone(), emissive: col.clone(), emissiveIntensity: 0.18, side: THREE.DoubleSide, transparent: true, opacity: 0.85, roughness: 0.5 });
+  const eye = new THREE.MeshBasicMaterial({ color: new THREE.Color(eyeHex).multiplyScalar(1.3) });
+  const G = new THREE.Group(), R = new THREE.Group(); G.add(R); R.scale.setScalar(scale); scene.add(G);
+  const add = (geo, mat, p, r, s, parent = R) => { const m = new THREE.Mesh(geo, mat); if (p) m.position.set(...p); if (r) m.rotation.set(...r); if (s) m.scale.set(...s); parent.add(m); return m; };
+  add(new THREE.SphereGeometry(1, 24, 18), body, null, null, [0.9, 0.8, 1.6]);
+  add(new THREE.SphereGeometry(1, 20, 14), belly, [0, -0.25, 0.05], null, [0.72, 0.58, 1.4]);
+  add(new THREE.CylinderGeometry(0.32, 0.56, 1.8, 12), body, [0, 0.85, 1.75], [0.75, 0, 0]);
+  const head = new THREE.Group(); head.position.set(0, 1.6, 2.45); R.add(head);
+  add(new THREE.SphereGeometry(0.48, 16, 12), body, null, null, [1, 0.85, 1.1], head);
+  add(new THREE.ConeGeometry(0.36, 1.15, 12), body, [0, -0.06, 0.68], [Math.PI / 2, 0, 0], null, head);
+  add(new THREE.ConeGeometry(0.26, 0.9, 10), belly, [0, -0.28, 0.5], [Math.PI / 2, 0, 0], null, head);
+  for (const sx of [-1, 1]) {
+    add(new THREE.SphereGeometry(0.09, 8, 6), eye, [sx * 0.25, 0.13, 0.3], null, null, head);
+    add(new THREE.ConeGeometry(0.1, 0.9, 8), bone, [sx * 0.22, 0.33, -0.25], [-0.9, 0, sx * -0.25], null, head);
+  }
+  for (let i = 0; i < 7; i++) { const z = 1.1 - i * 0.42, y = 0.8 * Math.sqrt(Math.max(0, 1 - (z / 1.6) ** 2)); add(new THREE.ConeGeometry(0.11, 0.42, 6), bone, [0, y + 0.1, z], [-0.4, 0, 0]); }
+  const sh = new THREE.Shape();
+  [[0, 0.6], [1.4, 1.35], [3.7, 1.05], [3.15, 0.25], [2.6, -0.35], [2.05, -0.1], [1.5, -0.75], [0.9, -0.45], [0, -0.6]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+  const wg = new THREE.ShapeGeometry(sh); wg.rotateX(Math.PI / 2);
+  const wingL = new THREE.Group(); wingL.position.set(0.55, 0.55, 0.45); R.add(wingL); add(wg, wing, null, null, null, wingL);
+  const wingR = new THREE.Group(); wingR.position.set(-0.55, 0.55, 0.45); R.add(wingR); add(wg, wing, null, null, [-1, 1, 1], wingR);
+  const tails = []; let parent = R;
+  for (let i = 0; i < 8; i++) {
+    const seg = new THREE.Group(); seg.position.z = i === 0 ? -1.4 : -0.5; parent.add(seg); tails.push(seg); parent = seg;
+    add(new THREE.SphereGeometry(0.46 * (1 - i / 9) + 0.06, 10, 8), body, null, null, [1, 0.85, 1.3], seg);
+  }
+  add(new THREE.ConeGeometry(0.22, 0.8, 4), wing, [0, 0, -0.55], [-Math.PI / 2, 0, 0], null, parent);
+  for (const [x, z] of [[0.5, 0.9], [-0.5, 0.9], [0.5, -0.8], [-0.5, -0.8]]) add(new THREE.CylinderGeometry(0.17, 0.12, 0.95, 8), body, [x, -0.85, z]);
+  const auraMat = new THREE.SpriteMaterial({ map: GLOW, color: col.clone(), transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false });
+  const aura = new THREE.Sprite(auraMat); aura.scale.setScalar(7 * scale); aura.position.y = 0.6 * scale; G.add(aura);
+  const light = new THREE.PointLight(col.clone(), 20, 22, 2); light.position.y = 2; G.add(light);
+  const stainsG = new THREE.Group(); R.add(stainsG);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.8 * scale, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.45, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+  return { G, R, body, wing, eye, scale0: scale, head, wingL, wingR, tails, aura, auraMat, light, stainsG, shadow, disp: col.clone(), scale, stainMeshes: [] };
+}
+// one model, six rivals: size, proportions, wings, eyes and arena tint
+function dressRival() {
+  const d = eDragon, s = rival.scale, [x, y, z] = rival.shape;
+  d.scale = s; d.R.scale.set(s * x, s * y, s * z); d.wingL.scale.setScalar(rival.wings); d.wingR.scale.setScalar(rival.wings);
+  d.aura.position.y = 0.6 * s; d.shadow.scale.setScalar(s / d.scale0); d.eye.color.set(rival.eye).multiplyScalar(1.3);
+  scene.background.set(0x07040f).lerp(COLS[rival.color], rival.prismatic ? 0.015 : 0.03); scene.fog.color.copy(scene.background);
+  $('eName').textContent = rival.name; document.title = `${rival.name} · Chroma Dragons`;
+}
+function addStainMesh(d, ci) {
+  const m = new THREE.Mesh(stainGeo, stainMats[ci]);
+  const u = rand(-0.75, 0.75), th = rand(-0.3, Math.PI + 0.3), r = Math.sqrt(1 - u * u) * 1.03;
+  m.position.set(Math.cos(th) * r * 0.9, Math.sin(th) * r * 0.8, u * 1.6);
+  m.rotation.set(rand(-0.6, 0.6), rand(-1.2, 1.2), rand(0, Math.PI));
+  d.stainsG.add(m); d.stainMeshes.push(m);
+}
+function clearStainMeshes(d) { for (const m of d.stainMeshes) d.stainsG.remove(m); d.stainMeshes.length = 0; }
+
+// =====================================================================
+// GAME STATE
+// =====================================================================
+const newStats = () => ({ perfect: 0, great: 0, good: 0, off: 0, parries: 0, dodges: 0, perfectDodges: 0, swipes: 0, echoes: 0, glyphs: 0, maxCombo: 0, dmgTaken: 0, offsets: [] });
+const game = { state: 'title', fightStartBeat: 0, lastBeat: -1, hitPause: 0, shake: 0, flash: 0, burst: null, time: 0, beamT: 0, stats: newStats(), paused: false, echo: null, glyph: null, fightId: 0 };
+const WHITE = new THREE.Color(1, 1, 1);
+const pDragon = makeDragon(save.native, 1, '#ffffff');
+const eDragon = makeDragon(rival.color, 1.3, '#ffe9a0');
+let player, enemy;
+function resetEntities() {
+  player = { color: save.native, native: save.native, hp: C.player.maxHealth, hpT: C.player.maxHealth, energy: C.player.maxEnergy,
+    pos: new V3(0, 0, -13), vel: new V3(), yaw: 0, stains: [0, 0, 0, 0, 0, 0], lastShiftTime: -99, dashT: 0, dashCd: 0, dashDir: new V3(),
+    iframe: 0, clawCd: 0, breathCd: 0, combo: 0, burst: 0, lunge: 0, hurt: 0, lastDashTime: -99, d: pDragon };
+  const nat = rival.phases[0].native ?? rival.color;
+  enemy = { color: nat, native: nat, hp: rival.maxHealth, hpT: rival.maxHealth, duelCd: 4, pity: 0, energy: C.enemy.maxEnergy,
+    pos: new V3(0, 3, 13), vel: new V3(), yaw: Math.PI, stains: [0, 0, 0, 0, 0, 0], pending: [], restBeats: 2, staggerUntil: -99,
+    phase: 1, strafe: 1, recoil: 0, hurt: 0, alt: 3, d: eDragon };
+  for (const d of [pDragon, eDragon]) clearStainMeshes(d);
+  pDragon.disp.copy(COLS[player.color]); eDragon.disp.copy(COLS[enemy.color]);
+}
+resetEntities(); dressRival();
+const phaseCfg = () => rival.phases[enemy.phase - 1];
+const PHASE_NAMES = ['Phase I', 'Phase II', 'Phase III'];
+const bodyPos = (e, out = new V3()) => out.copy(e.pos).setY(e.pos.y + 1.4 * e.d.scale);
+const mouthPos = (e, out = new V3()) => e.d.head.localToWorld(out.set(0, -0.05, 1.3));
+
+// rings around the player
+const ringGeo = new THREE.RingGeometry(1.85, 2.15, 64);
+const beatRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+const metroRing = new THREE.Mesh(new THREE.RingGeometry(1.95, 2.05, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+for (const r of [beatRing, metroRing]) { r.rotation.x = -Math.PI / 2; scene.add(r); }
+
+// projectiles & visuals lists
+const breaths = [];
+const orbGeo = new THREE.SphereGeometry(0.55, 16, 12);
+const NOTE_GEO = { shift: new THREE.OctahedronGeometry(0.72), slam: new THREE.TetrahedronGeometry(0.85), swipe: new THREE.ConeGeometry(0.5, 1.5, 4) };
+const noteGeo = n => NOTE_GEO[n.slam ? 'slam' : n.swipe ? 'swipe' : 'shift'];
+
+// =====================================================================
+// HUD helpers
+// =====================================================================
+for (const id of ['pSt', 'eSt']) for (let i = 0; i < 6; i++) { const s = document.createElement('div'); s.className = 'stain'; s.innerHTML = `<i style="background:${HEX[i]}"></i>`; $(id).appendChild(s); }
+function pop(text, color = '#fff', size = 40) {
+  const el = document.createElement('div'); el.className = 'pop'; el.textContent = text; el.style.color = color; el.style.fontSize = size + 'px';
+  const box = $('popups'); box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => el.remove(), 950);
+}
+function dmgNum(world, val, color, size) {
+  const v = world.clone().project(camera); if (v.z > 1) return;
+  const el = document.createElement('div'); el.className = 'dmg'; el.textContent = Math.round(val);
+  el.style.left = ((v.x + 1) / 2 * innerWidth + rand(-20, 20)) + 'px'; el.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
+  el.style.color = color; el.style.fontSize = size + 'px'; $('hud').appendChild(el); setTimeout(() => el.remove(), 850);
+}
+function flash(color, amt) { const f = $('flash'); f.style.background = color; game.flash = Math.max(game.flash, amt * C.fx.flashScale); }
+const shake = a => game.shake = Math.max(game.shake, a);
+const hitPause = s => game.hitPause = Math.max(game.hitPause, s);
+
+// =====================================================================
+// RHYTHM HELPERS
+// =====================================================================
+// how long the browser sat on the current input event before we saw it; subtracted from every judgement
+let evLag = 0;
+for (const type of ['mousedown', 'mouseup', 'mousemove', 'wheel', 'keydown'])
+  addEventListener(type, e => { evLag = clamp((performance.now() - e.timeStamp) / 1000, 0, 0.1); }, { capture: true, passive: true });
+const inputTime = () => songTime() - evLag + C.timing.inputOffset;
+const beatOffset = t => { const b = t / SPB; return (b - Math.round(b)) * SPB; };
+const goodWindow = () => Math.min(C.timing.onBeatWindow, SPB * C.timing.maxBeatFraction);
+// what an input is measured against: the nearest beat, or an incoming hit if that is closer (they can land between beats)
+function nearestTarget(t) {
+  let best = Math.round(t / SPB) * SPB;
+  for (const n of enemy.pending) if (n.telegraphed && !n.done && Math.abs(t - n.impact) < Math.abs(t - best)) best = n.impact;
+  return best;
+}
+const isOnBeat = t => Math.abs(t - nearestTarget(t)) <= goodWindow();
+const inCombat = () => game.state === 'fight';
+// timing tiers: 'perfect' | 'great' | 'good' | null (off beat)
+const TIER_COL = { perfect: '#ffe36a', great: '#7dffb0', good: '#8fd0ff', off: '#ff6a7a' };
+const hitErrors = [];       // recent offsets for the timing bar
+let cursorFb = null;        // judgement text that follows the cursor
+function judge(t) {
+  const o = t - nearestTarget(t), a = Math.abs(o), J = C.judgement, good = goodWindow();
+  const tier = a <= J.perfectWindow ? 'perfect' : a <= J.greatWindow ? 'great' : a <= good ? 'good' : null;
+  if (a < good * 1.3) game.stats.offsets.push(o);
+  hitErrors.push({ o, tier, at: performance.now() }); if (hitErrors.length > 30) hitErrors.shift();
+  record(tier, o);
+  return tier;
+}
+function record(tier, o) { game.stats[tier || 'off']++; cursorFb = { tier, o, at: performance.now() }; }
+const tierMult = tier => tier === 'perfect' ? C.judgement.perfectMult : tier === 'great' ? C.judgement.greatMult : 1;
+// audio-clock time of the beat nearest to input time t (never in the past)
+const beatWhen = t => audioAt(nearestTarget(t));
+
+// =====================================================================
+// PLAYER ACTIONS
+// =====================================================================
+function playerShift(target) {
+  if (game.state === 'burst') { burstInput(target); return; }
+  if (game.state === 'echo') { echoInput(target); return; }
+  if (!['fight', 'countin', 'glyph'].includes(game.state) || target === player.color) return;
+  const t = inputTime(), d = wheelDist(player.color, target);
+  const onBeat = isOnBeat(t);
+  const cost = (onBeat ? C.shift.onBeatCost : C.shift.offBeatCost) * C.shift.distanceMult[d];
+  if (player.energy < cost) { pop('NO ENERGY', '#8ab', 22); SFX.fail(); return; }
+  judge(t);
+  player.energy -= cost; player.color = target; player.lastShiftTime = t;
+  SFX.shift(target, onBeat);
+  const bp = bodyPos(player);
+  sparks.emit(bp, target, onBeat ? 50 : 18, { speed: onBeat ? 10 : 5, life: 0.5 });
+  if (onBeat) glows.emit(bp, target, 4, { speed: 1, life: 0.3 });
+}
+function comboMult() { return Math.min(C.combo.maxMult, 1 + C.combo.perHit * player.combo); }
+function breakCombo(reason) {
+  if (player.combo >= 2 && reason) pop(reason, '#9aa', 22);
+  player.combo = 0;
+}
+function judgeAttack(t, voice) {
+  const tier = judge(t);
+  if (!tier) breakCombo('OFF BEAT');
+  else SFX.note(tier, voice, beatWhen(t));
+  return tier;
+}
+function playerClaw() {
+  if (!inCombat() || player.clawCd > 0) return;
+  player.clawCd = C.claw.cooldown; player.lunge = 1;
+  const onBeat = judgeAttack(inputTime(), 0);
+  SFX.claw();
+  const m = mouthPos(player), fwd = new V3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+  const right = new V3(fwd.z, 0, -fwd.x);
+  for (let i = 0; i < 26; i++) { const a = (i / 25 - 0.5) * 2.2; const p = m.clone().addScaledVector(fwd, Math.cos(a) * 1.4).addScaledVector(right, Math.sin(a) * 2).add(new V3(0, a * 0.6, 0)); sparks.emit(p, player.color, 1, { speed: 2, life: 0.3, jitter: 0.05, bright: 1.6 }); }
+  const dist = bodyPos(player).distanceTo(bodyPos(enemy));
+  if (dist <= C.claw.range + (enemy.d.scale - 1) * 2) hitEnemy(C.claw.damage, player.color, onBeat, bodyPos(enemy));
+}
+function playerBreath() {
+  if (!inCombat() || player.breathCd > 0) return;
+  player.breathCd = C.breath.cooldown;
+  const onBeat = judgeAttack(inputTime(), 1);
+  SFX.breath(player.color);
+  const start = mouthPos(player), dir = bodyPos(enemy).sub(start).normalize();
+  const mat = new THREE.MeshBasicMaterial({ color: COLS[player.color].clone().multiplyScalar(1.2) });
+  const mesh = new THREE.Mesh(orbGeo, mat); mesh.position.copy(start); scene.add(mesh);
+  breaths.push({ mesh, pos: start, vel: dir.multiplyScalar(C.breath.speed), color: player.color, onBeat, life: C.breath.lifetime });
+  sparks.emit(start, player.color, 30, { speed: 12, dir: dir.clone(), spread: 0.5, life: 0.35 });
+}
+function playerDash(mouseDir, pressT) {
+  if (!(game.state === 'fight' || game.state === 'countin') || player.dashCd > 0) return;
+  const t = pressT ?? inputTime(), onBeat = judge(t);
+  player.lastDashTime = t;
+  if (onBeat) SFX.note(onBeat, 2, beatWhen(t));
+  const dir = mouseDir || moveInput(); if (dir.lengthSq() < 0.01) { const f = fwdToEnemy(); dir.set(f.z, 0, -f.x).multiplyScalar(-1); }
+  player.dashDir.copy(dir.normalize()); player.dashT = C.dash.duration; player.dashCd = C.dash.cooldown;
+  player.iframe = onBeat ? C.dash.onBeatIframes : C.dash.iframes;
+  SFX.dash(onBeat);
+  if (onBeat) pop('ON-BEAT DASH', '#cff', 18);
+}
+
+function hitEnemy(base, color, onBeat, at) {   // onBeat = timing tier or null
+  const m = mult(color, enemy.color);
+  const staggered = songTime() < enemy.staggerUntil;
+  let dmg = base * m * (color === player.native ? C.nativeBonus : 1) * (onBeat ? C.onBeatBonus * tierMult(onBeat) * comboMult() : C.offBeatMult) * (staggered ? C.parry.staggerDamageTakenMult : 1);
+  enemy.hp = Math.max(0, enemy.hp - dmg); enemy.hurt = 1;
+  if (onBeat) {
+    player.combo++; game.stats.maxCombo = Math.max(game.stats.maxCombo, player.combo);
+    player.burst = Math.min(C.combo.meterMax, player.burst + C.combo.burstGainPerHit + (m >= 2 ? C.combo.burstGainSuperBonus : 0) + (onBeat === 'perfect' ? C.judgement.perfectBurstBonus : 0));
+  }
+  addStain(enemy, color);
+  impactFx(at, color, m, dmg, onBeat, false);
+  checkEnemyState();
+}
+function impactFx(at, color, m, dmg, onBeat, onPlayer) {
+  SFX.hit(m);
+  const big = m >= 2;
+  sparks.emit(at, color, big ? 140 : m >= 1 ? 55 : 15, { speed: big ? 22 : m >= 1 ? 12 : 5, life: big ? 0.8 : 0.5, grav: 6, bright: big ? 2 : m < 1 ? 0.5 : 1 });
+  glows.emit(at, color, big ? 10 : 3, { speed: big ? 6 : 2, life: 0.4 });
+  if (big) { flash(HEX[color], 0.55); hitPause(C.fx.hitPauseSuper); shake(C.fx.shakeSuper); pop('SUPER EFFECTIVE ×2', HEX[color], 34); }
+  else if (m >= 1) { hitPause(C.fx.hitPauseNormal); shake(C.fx.shakeNormal); }
+  else { shake(C.fx.shakeWeak); pop('resisted', '#8890a0', 20); }
+  if (!onPlayer && onBeat && player.combo >= 2) pop(`ON BEAT ×${player.combo}`, '#fff', 22);
+  dmgNum(at, dmg, onPlayer ? '#ff6a7a' : (big ? '#fff36a' : m < 1 ? '#8890a0' : '#ffffff'), big ? 44 : m < 1 ? 18 : 28);
+}
+function addStain(ent, color) {
+  ent.stains[color]++;
+  addStainMesh(ent.d, color);
+  if (ent.stains[color] >= C.stains.threshold) {
+    const before = ent.color;
+    ent.color = stepToward(ent.color, color);
+    ent.stains.fill(0); clearStainMeshes(ent.d);
+    if (before !== ent.color) {
+      pop(`${ent === player ? 'YOU WERE' : 'FOE'} DRAGGED → ${NAMES[ent.color].toUpperCase()}`, HEX[ent.color], 26);
+      sparks.emit(bodyPos(ent), ent.color, 80, { speed: 14, life: 0.7 });
+      if (ent === player) player.lastShiftTime = -99;
+    }
+  }
+}
+function checkEnemyState() {
+  if (enemy.hp <= 0 && game.state !== 'won') { win(); return; }
+  const f = enemy.hp / rival.maxHealth;
+  let ph = rival.phases.findIndex(p => f > p.hpAbove) + 1; if (ph <= 0) ph = rival.phases.length;
+  if (ph > enemy.phase) {
+    enemy.phase = ph; clearPending(); enemy.restBeats = 2; heal(C.player.healOnPhase);
+    pop(PHASE_NAMES[ph - 1].toUpperCase(), '#ff5577', 56); SFX.roar(); flash('#ff3355', 0.4); shake(1.2);
+    const nat = phaseCfg().native;
+    if (nat != null && nat !== enemy.native) { enemy.native = enemy.color = nat; pop(`NOW NATIVE ${NAMES[nat].toUpperCase()}`, HEX[nat], 30); }
+    sparks.emit(bodyPos(enemy), enemy.color, 200, { speed: 25, life: 1 });
+  }
+}
+
+// =====================================================================
+// ENEMY AI
+// Shape says what to do, color says which color:
+//   diamond = shift next to its color   triangle = SLAM, dash   arrow = swipe the mouse that way
+// =====================================================================
+const TEMPLATES = { 1: ['A'], 2: ['AA', 'AB'], 3: ['AAB', 'ABA', 'ABB'], 4: ['AABB', 'ABAB', 'AAAB', 'ABBA'], 5: ['AABAB', 'ABABB', 'AAABA'], 6: ['AABBAB', 'ABABAB', 'AAABBB'] };
+function enemyShift(target) {
+  const d = wheelDist(enemy.color, target); if (!d) return;
+  const cost = C.shift.onBeatCost * C.shift.distanceMult[d];
+  if (enemy.energy < cost) return;
+  enemy.energy -= cost; enemy.color = target;
+  sparks.emit(bodyPos(enemy), target, 40, { speed: 10, life: 0.5 });
+  SFX.shift(target, true);
+}
+function aiBeat(beat) {
+  if (!inCombat()) return;
+  const st = songTime();
+  enemy.duelCd--;
+  if (enemy.pending.length) return;
+  if (st < enemy.staggerUntil) { enemy.restBeats--; return; }   // a stagger is its breather, not extra time on top
+  const P = phaseCfg();
+  if (enemy.restBeats > 0) {
+    enemy.restBeats--;
+    // defensive shift: counter the player's color (stand opposite it)
+    const counter = (player.color + 3) % 6;
+    if (enemy.color !== counter && Math.random() < P.counterChance) enemyShift(stepToward(enemy.color, counter));
+    else if (enemy.color !== enemy.native && Math.random() < 0.25 && wheelDist(enemy.native, player.color) !== 1) enemyShift(stepToward(enemy.color, enemy.native));
+    if (Math.random() < 0.3) enemy.strafe *= -1;
+    return;
+  }
+  // set pieces: a call-and-response echo, or a glyph to trace
+  if (enemy.duelCd <= 0) {
+    const x = Math.random() / (1 + C.duels.pityPerChain * enemy.pity++);
+    if (x < P.echo) { startEcho(beat); return; }
+    if (x < P.echo + P.glyph) { startGlyph(beat); return; }
+  }
+  const counter = (player.color + 3) % 6;
+  const A = Math.random() < P.counterChance ? counter : randInt(0, 5);
+  let tb = beat + P.leadBeats;
+  if (Math.random() < P.run) {
+    // COLOR RUN: one step around the wheel per beat
+    const n = randInt(3, 5), dir = pick([1, 5]), run = { n, hits: 0 };
+    for (let i = 0; i < n; i++) addNote({ color: (A + dir * i) % 6, impact: (tb + i) * SPB, run, runIdx: i });
+    tb += n - 1; pop('COLOR RUN', HEX[A], 30);
+  } else {
+    const n = randInt(P.notes[0], P.notes[1]);
+    const B = pick([(A + 1) % 6, (A + 5) % 6, (A + 3) % 6, (A + 2) % 6]);
+    const tpl = pick(TEMPLATES[Math.min(6, n)]);
+    for (let i = 0; i < tpl.length; i++) {
+      const color = tpl[i] === 'A' ? A : B, impact = tb * SPB;
+      if (Math.random() < P.swipe) addNote({ color, impact, swipe: swipeDir() });
+      else {
+        const fake = (i > 0 || P.leadBeats > 1) && Math.random() < P.fake;
+        addNote({ color, impact, fake, shown: fake ? pick([(color + 2) % 6, (color + 4) % 6, (color + 3) % 6]) : color });
+      }
+      if (i < tpl.length - 1) tb += pick(P.spacing);
+    }
+  }
+  // SLAM finisher: colorless, must be dashed through on its beat
+  if (Math.random() < P.slam) addNote({ slam: true, color: enemy.color, impact: (tb + 1) * SPB, lead: P.leadBeats + 1 });
+  enemy.restBeats = randInt(P.rest[0], P.rest[1]);
+}
+function addNote(o) {
+  const lead = o.lead ?? phaseCfg().leadBeats;
+  enemy.pending.push({ shown: o.color, fake: false, switched: false, lead, fakeAt: o.impact - C.enemyAttack.fakeSwitchBeats * SPB,
+    launchAt: o.impact - Math.min(lead, C.enemyAttack.travelBeats) * SPB, telegraphed: false, launched: false, marker: null, orb: null, orbStart: new V3(), ...o });
+}
+// pick an arrow the mouse has room for: never toward a screen edge it is already near
+function swipeDir() {
+  const x = mouse.x < 0 ? innerWidth / 2 : mouse.x, y = mouse.y < 0 ? innerHeight / 2 : mouse.y, room = 280;
+  const ok = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => x + a * room > 0 && x + a * room < innerWidth && y + b * room > 0 && y + b * room < innerHeight);
+  return pick(ok.length ? ok : [[x < innerWidth / 2 ? 1 : -1, 0]]);
+}
+function disposeNote(n) {
+  if (n.marker) { scene.remove(n.marker); n.marker.material.dispose(); }
+  if (n.orb) { scene.remove(n.orb); n.orb.material.dispose(); }
+}
+function clearPending() { for (const n of enemy.pending) disposeNote(n); enemy.pending.length = 0; }
+const noteCol = n => n.slam ? WHITE : COLS[n.shown];
+const noteHex = n => n.slam ? '#ffffff' : HEX[n.shown];
+const noteFx = n => n.slam ? WHITE : n.shown;
+function updateNotes(st) {
+  const pb = bodyPos(player);
+  for (const n of enemy.pending) {
+    if (n.done) continue;
+    const tStart = n.impact - n.lead * SPB;
+    if (!n.telegraphed && st >= tStart) {
+      n.telegraphed = true; n.slam ? SFX.slamTele() : SFX.tele(n.shown, n.fake);
+      if (n.slam) pop('SLAM — DASH!', '#fff', 26);
+      const mat = new THREE.MeshBasicMaterial({ color: noteCol(n).clone().multiplyScalar(1.1), transparent: true, side: THREE.DoubleSide, depthWrite: false });
+      n.marker = new THREE.Mesh(ringGeo, mat); n.marker.rotation.x = -Math.PI / 2; scene.add(n.marker);
+    }
+    if (n.fake && !n.switched && st >= n.fakeAt) {
+      n.switched = true; n.shown = n.color; SFX.tele(n.color, false);
+      if (n.marker) n.marker.material.color.copy(COLS[n.color]).multiplyScalar(1.1);
+      pop('FAKE-OUT!', HEX[n.color], 22);
+      sparks.emit(bodyPos(enemy), n.color, 40, { speed: 12, life: 0.4 });
+    }
+    if (n.marker) {
+      const p = clamp((st - tStart) / (n.impact - tStart), 0, 1);
+      n.marker.position.copy(pb); n.marker.scale.setScalar(1 + (1 - p) * 2.6);
+      n.marker.material.opacity = 0.35 + p * 0.65;
+    }
+    if (!n.launched && st >= n.launchAt) {
+      n.launched = true; enemy.recoil = 1; SFX.launch();
+      mouthPos(enemy, n.orbStart);
+      SFX.thump(n.color, n.slam, audioAt(n.impact));
+      n.orb = new THREE.Mesh(noteGeo(n), new THREE.MeshBasicMaterial({ color: noteCol(n).clone().multiplyScalar(1.2) }));
+      n.orb.scale.setScalar(n.slam ? 2.2 : 1.3); n.orb.position.copy(n.orbStart); scene.add(n.orb);
+      sparks.emit(n.orbStart, noteFx(n), 30, { speed: 10, life: 0.4 });
+    }
+    if (n.orb) {
+      const p = clamp((st - n.launchAt) / (n.impact - n.launchAt), 0, 1);
+      n.orb.position.lerpVectors(n.orbStart, pb, p); n.orb.position.y += Math.sin(p * Math.PI) * (n.slam ? 7 : 3);
+      n.orb.material.color.copy(noteCol(n)).multiplyScalar(1.2);
+      if (n.swipe) n.orb.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 0, 1), Math.atan2(-n.swipe[1], n.swipe[0]) - Math.PI / 2));
+      else n.orb.rotation.set(st * 5, st * 7, 0);
+      sparks.emit(n.orb.position, noteFx(n), n.slam ? 5 : 2, { speed: 1.5, life: 0.35 });
+    }
+    // answered in time: resolve right on the beat. Otherwise hold the door open for a slightly late input
+    const answered = st >= n.impact && (player.iframe > 0 || n.swiped || (!n.slam && parries(n)));
+    if (answered || (st >= n.impact + (n.swipe ? C.swipe.window : C.timing.parryWindow) && !tapPending(n))) { n.done = true; resolveNote(n); }
+  }
+  for (let i = enemy.pending.length - 1; i >= 0; i--) if (enemy.pending[i].done) { disposeNote(enemy.pending[i]); enemy.pending.splice(i, 1); }
+}
+const parries = n => Math.abs(player.lastShiftTime - n.impact) <= C.timing.parryWindow && mult(n.color, player.color) <= C.matchups.parryMaxMult;
+// right button went down in time but is not up yet: it may still become a dash, so do not land the hit before we know
+const tapPending = n => !!radial && radial.pick < 0 && performance.now() - radial.at < C.controls.radialTapMs
+  && radial.pressT > n.impact - C.dash.onBeatIframes && radial.pressT <= n.impact + C.timing.parryWindow;
+function hurtPlayer(dmg) {
+  player.hp = Math.max(0, player.hp - dmg); player.hurt = 1; game.stats.dmgTaken += dmg;
+  if (player.combo >= 2) pop('COMBO BROKEN', '#9aa', 20);
+  player.combo = 0;
+}
+function heal(v) {
+  const up = Math.min(v, C.player.maxHealth - player.hp); if (up < 1 || game.state === 'won') return;
+  player.hp += up; dmgNum(bodyPos(player), up, '#7dffb0', 30); sparks.emit(bodyPos(player), 3, 40, { speed: 7, life: 0.7, grav: -4 });
+}
+function addCombo() { player.combo++; game.stats.maxCombo = Math.max(game.stats.maxCombo, player.combo); }
+const addBurst = v => { player.burst = Math.min(C.combo.meterMax, player.burst + v); };
+function resolveNote(n) {
+  if (!inCombat()) return;
+  const at = bodyPos(player), S = game.stats;
+  if (n.swiped) {
+    S.swipes++; SFX.reflect(n.color); pop('KNOCKED BACK!', HEX[n.color], 30);
+    sparks.emit(at, n.color, 60, { speed: 22, dir: bodyPos(enemy).sub(at).normalize(), spread: 0.35, life: 0.6 });
+    hitEnemy(C.swipe.reflectDamage, n.color, n.swiped, bodyPos(enemy));
+    return;
+  }
+  if (player.iframe > 0) {
+    S.dodges++;
+    if (n.slam && Math.abs(player.lastDashTime - n.impact) <= C.enemyAttack.slamPerfectWindow) {
+      S.perfectDodges++; addCombo(); addBurst(C.enemyAttack.slamPerfectBurst);
+      pop('PERFECT DODGE!', '#fff', 40); SFX.dodge(); flash('#ffffff', 0.3); shake(0.4);
+      for (let i = 0; i < 6; i++) sparks.emit(at, i, 15, { speed: 12, life: 0.5 });
+      return;
+    }
+    pop('DODGE', '#cff', 26); SFX.dodge(); sparks.emit(at, noteFx(n), 20, { speed: 6, life: 0.3, bright: 0.6 }); return;
+  }
+  if (n.slam) {
+    const dmg = phaseCfg().damage * C.enemyAttack.slamDamageMult;
+    hurtPlayer(dmg);
+    impactFx(at, WHITE, 1, dmg, false, true); flash('#ffffff', 0.5); shake(1.2);
+    pop('SLAMMED — dash on the beat!', '#fff', 22);
+    if (player.hp <= 0) lose();
+    return;
+  }
+  const m = mult(n.color, player.color);
+  if (parries(n)) { n.run && n.runIdx < n.run.n - 1 ? runParry(n, at) : chromaParry(n, at); return; }
+  const dmg = phaseCfg().damage * m * (n.color === enemy.native ? C.nativeBonus : 1);
+  hurtPlayer(dmg);
+  addStain(player, n.color);
+  impactFx(at, n.color, m, dmg, false, true);
+  if (m >= 2) flash('#ff2040', 0.5);
+  if (player.hp <= 0) lose();
+}
+// a parry inside a color run keeps the run going instead of ending the chain
+function runParry(n, at) {
+  n.run.hits++; game.stats.parries++; addCombo(); addBurst(C.parry.runBurstGain);
+  player.energy = Math.min(C.player.maxEnergy, player.energy + C.parry.runEnergyGain);
+  SFX.burstNote(n.runIdx, n.color); flash(HEX[player.color], 0.3); shake(0.3);
+  pop(`RUN ${n.run.hits}/${n.run.n}`, HEX[player.color], 34);
+  sparks.emit(at, player.color, 60, { speed: 16, life: 0.6, bright: 1.6 });
+}
+function chromaParry(n, at) {
+  if (n.run && ++n.run.hits === n.run.n) { addBurst(C.parry.fullRunBurstGain); pop('FULL RUN!', '#ffe36a', 44); }
+  const st = songTime(); game.stats.parries++;
+  player.energy = Math.min(C.player.maxEnergy, player.energy + C.parry.energyGain);
+  player.burst = Math.min(C.combo.meterMax, player.burst + C.combo.burstGainParry);
+  enemy.staggerUntil = st + C.parry.staggerBeats * SPB; enemy.hurt = 1;
+  for (const o of enemy.pending) o.done = true; // cancel the rest of the chain
+  SFX.parry(); flash('#ffffff', 0.75); hitPause(C.fx.hitPauseParry); shake(C.fx.shakeParry);
+  pop('CHROMA PARRY!', HEX[player.color], 52);
+  sparks.emit(at, player.color, 120, { speed: 20, life: 0.7, bright: 2 });
+  for (let i = 0; i < 6; i++) sparks.emit(at, i, 25, { speed: 16, life: 0.6 });
+  glows.emit(at, player.color, 12, { speed: 8, life: 0.5 });
+  sparks.emit(bodyPos(enemy), n.color, 60, { speed: 12, life: 0.6 });
+}
+
+// =====================================================================
+// ECHO — the rival sings colors for a bar, you flick them back on the next bar
+// =====================================================================
+const burstOrbs = [];
+const nextBar = (beat, lead) => { let b = (Math.floor(beat / 4) + 1) * 4; while (b - beat < lead) b += 4; return b; };
+function addOrbit(c) {
+  const m = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: COLS[c].clone().multiplyScalar(1.3) }));
+  scene.add(m); burstOrbs.push({ m, c, a: burstOrbs.length * Math.PI / 3 });
+}
+function clearOrbits() { for (const o of burstOrbs) { scene.remove(o.m); o.m.material.dispose(); } burstOrbs.length = 0; }
+function updateOrbits(dt) {
+  const pb = bodyPos(player);
+  for (const o of burstOrbs) { o.a += dt * 4; o.m.position.set(pb.x + Math.cos(o.a) * 3.2, pb.y + 1 + Math.sin(o.a * 2) * 0.4, pb.z + Math.sin(o.a) * 3.2); sparks.emit(o.m.position, o.c, 1, { speed: 1, life: 0.3 }); }
+}
+function startEcho(beat) {
+  const E = rival.echo, b0 = nextBar(beat, 2), seq = [randInt(0, 5)];
+  while (seq.length < E.len) seq.push((seq[seq.length - 1] + (E.jumps ? pick([1, 2, 3, 4, 5]) : pick([1, 5]))) % 6);
+  game.state = 'echo';
+  game.echo = { b0, turn: b0 + 4, hidden: E.hidden, hits: 0, notes: seq.map((c, i) => ({ c, call: b0 + i, beat: b0 + 4 + i, called: false, result: null })) };
+  for (const n of game.echo.notes) SFX.sing(n.c, audioAt(n.call * SPB));
+  pop('ECHO DUEL', '#fff', 46); pop(E.hidden ? 'remember the colors it sings' : 'it sings, then you answer', '#cde', 20);
+}
+function echoInput(c) {
+  const E = game.echo, t = inputTime(); player.color = c;
+  const n = E.notes.find(n => n.result === null && Math.abs(t - n.beat * SPB) <= C.echo.window);
+  if (!n) { t < E.notes[0].beat * SPB ? SFX.shift(c, false) : SFX.fail(); return; }
+  if (n.c !== c) { n.result = false; duelMiss(C.echo.missDamage, `WRONG — IT WAS ${NAMES[n.c].toUpperCase()}`); return; }
+  n.result = true; E.hits++; judge(t); addCombo(); addBurst(C.echo.burstGain);
+  SFX.burstNote(0, c); addOrbit(c); pop(NAMES[c].toUpperCase() + '!', HEX[c], 34); sparks.emit(bodyPos(player), c, 60, { speed: 14, life: 0.6 });
+}
+function updateEcho(st, dt) {
+  const E = game.echo;
+  for (const n of E.notes) {
+    if (!n.called && st >= n.call * SPB) {
+      n.called = true; enemy.color = n.c; enemy.recoil = 1; pop('♪ ' + NAMES[n.c].toUpperCase(), HEX[n.c], 36);
+      sparks.emit(mouthPos(enemy), n.c, 60, { speed: 14, life: 0.6 }); glows.emit(mouthPos(enemy), n.c, 5, { speed: 3, life: 0.4 });
+    }
+    if (n.result === null && st > n.beat * SPB + C.echo.window) { n.result = false; duelMiss(C.echo.missDamage, 'MISSED ' + NAMES[n.c].toUpperCase()); if (game.state !== 'echo') return; }
+  }
+  updateOrbits(dt);
+  if (st >= (E.turn + E.notes.length) * SPB) {
+    const all = E.hits === E.notes.length;
+    if (all) game.stats.echoes++;
+    game.echo = null;
+    endDuel(E.hits, all, C.echo.damagePerNote * E.hits * (all ? C.echo.perfectMult : 1), all ? 'PERFECT ECHO!' : `ECHO ×${E.hits}`, C.echo.staggerBeats);
+  }
+}
+function duelMiss(dmg, why) {
+  hurtPlayer(dmg); SFX.miss(); shake(0.5); flash('#ff2040', 0.3); pop(why, '#ff8a96', 24);
+  if (player.hp <= 0) lose();
+}
+// both set pieces end the same way: everything you got right hits the rival at once
+function endDuel(hits, all, dmg, label, staggerBeats) {
+  game.state = 'fight'; clearOrbits(); enemy.restBeats = 2; enemy.duelCd = C.duels.cooldownBeats; enemy.pity = 0;
+  if (!hits) { pop('NOTHING LANDED', '#9aa', 26); return; }
+  const ep = bodyPos(enemy);
+  game.beamT = 0.6; game.beamWidth = 0.4 + hits * 0.2; SFX.blast(hits); flash('#ffffff', 0.6); hitPause(0.1); shake(1);
+  for (let i = 0; i < 6; i++) sparks.emit(ep, i, 20 + hits * 8, { speed: 24, life: 0.9, grav: 4 });
+  pop(label, all ? '#ffe36a' : '#fff', all ? 52 : 38);
+  enemy.hp = Math.max(0, enemy.hp - dmg); enemy.hurt = 1; dmgNum(ep, dmg, '#ffffff', 52);
+  if (all) { enemy.staggerUntil = songTime() + staggerBeats * SPB; heal(C.duels.healPerfect); }
+  checkEnemyState();
+}
+
+// =====================================================================
+// GLYPH — trace the shape with the mouse, reaching each corner on its beat
+// =====================================================================
+const TAU = Math.PI * 2;
+const SHAPES = {   // corners in a -1..1 box, or f(0..1) for curves with n checkpoints
+  triangle: { v: [[0, -1], [0.87, 0.55], [-0.87, 0.55], [0, -1]] },
+  square: { v: [[-0.8, -0.8], [0.8, -0.8], [0.8, 0.8], [-0.8, 0.8], [-0.8, -0.8]] },
+  bolt: { v: [[0.45, -1], [-0.55, 0.1], [0.55, -0.1], [-0.45, 1]] },
+  hourglass: { v: [[-0.75, -0.9], [0.75, -0.9], [-0.75, 0.9], [0.75, 0.9], [-0.75, -0.9]] },
+  star: { v: [0, 1, 2, 3, 4, 5].map(i => [Math.sin(i * TAU * 2 / 5), -Math.cos(i * TAU * 2 / 5)]) },
+  circle: { n: 5, f: u => [Math.sin(u * TAU), -Math.cos(u * TAU)] },
+  infinity: { n: 5, f: u => [Math.sin(u * TAU) * 1.25, Math.sin(u * TAU * 2) * 0.6] },
+};
+function startGlyph(beat) {
+  const name = pick(rival.glyphs), S = SHAPES[name], n = S.n || S.v.length, step = rival.glyphStep, b0 = nextBar(beat, 3);
+  game.state = 'glyph';
+  game.glyph = { name, S, n, step, b0, born: beat, hits: 0, onLine: 0, total: 0, nodes: Array.from({ length: n }, (_, i) => ({ beat: b0 + i * step, result: null, tier: null })) };
+  // the melody climbs the chord as you trace
+  game.glyph.nodes.forEach((d, i) => { SFX.sing((player.color + i) % 6, audioAt(d.beat * SPB)); });
+  pop(name.toUpperCase() + ' GLYPH', '#fff', 46); pop('trace it with the mouse, one corner per beat', '#cde', 20);
+}
+// screen position of the path at node-units u (0 = first corner, 1 = second, ...)
+function glyphAt(G, u) {
+  const R = Math.min(C.glyph.maxSizePx, Math.min(innerWidth, innerHeight) * C.glyph.size), cx = Math.min(innerWidth * 0.5, laneX), cy = innerHeight * 0.45;
+  u = clamp(u, 0, G.n - 1); let q;
+  if (G.S.f) q = G.S.f(u / (G.n - 1));
+  else { const i = Math.min(G.n - 2, Math.floor(u)), k = u - i, a = G.S.v[i], b = G.S.v[i + 1]; q = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
+  return { x: cx + q[0] * R, y: cy + q[1] * R };
+}
+// where the mouse was at input time t, from the recorded trail
+function mouseAt(t) {
+  for (let i = trail.length - 1; i >= 0; i--) if (trail[i].t <= t) {
+    const a = trail[i], b = trail[i + 1]; if (!b) return a;
+    const k = (t - a.t) / Math.max(1e-4, b.t - a.t); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+  }
+  return trail[0] || mouse;
+}
+function updateGlyph(st, dt) {
+  const G = game.glyph, K = C.glyph, off = C.timing.inputOffset, R = K.nodeRadius;
+  const u = (st / SPB - G.b0) / G.step;
+  if (u >= 0 && u <= G.n - 1) { const g = glyphAt(G, u); G.total += dt; if (Math.hypot(mouse.x - g.x, mouse.y - g.y) <= K.followPx) G.onLine += dt; }
+  for (let i = 0; i < G.n; i++) {
+    const d = G.nodes[i], T = d.beat * SPB; if (d.result !== null || st + off < T + K.grace) continue;
+    const p = glyphAt(G, i), dist = m => Math.hypot(m.x - p.x, m.y - p.y), at = dist(mouseAt(T));
+    let near = at; for (let k = -6; k <= 6; k++) near = Math.min(near, dist(mouseAt(T + K.grace * k / 6)));
+    d.tier = at <= R * 0.45 ? 'perfect' : at <= R * 0.75 ? 'great' : near <= R ? 'good' : null; d.result = !!d.tier;
+    if (d.result) { G.hits++; record(d.tier, 0); addCombo(); addBurst(K.burstGain); SFX.note(d.tier, i, now()); addOrbit(player.color); }
+    else { game.stats.off++; duelMiss(K.missDamage, 'OFF THE GLYPH'); if (game.state !== 'glyph') return; }
+  }
+  updateOrbits(dt);
+  if (G.nodes[G.n - 1].result !== null && st >= (G.nodes[G.n - 1].beat + 1) * SPB) {
+    const follow = G.total ? G.onLine / G.total : 0, all = G.hits === G.n, clean = all && follow >= K.flawlessFollow;
+    if (all) game.stats.glyphs++;
+    game.glyph = null;
+    const m = mult(player.color, enemy.color) * (player.color === player.native ? C.nativeBonus : 1);
+    endDuel(G.hits, all, K.damagePerNode * G.hits * m * (clean ? K.flawlessMult : 1), clean ? 'FLAWLESS GLYPH!' : all ? 'GLYPH BROKEN!' : `GLYPH ${G.hits}/${G.n}`, K.staggerBeats);
+  }
+}
+
+// =====================================================================
+// PRISMATIC BURST
+// =====================================================================
+function startBurst() {
+  if (!inCombat() || player.burst < C.combo.meterMax) return;
+  player.burst = 0; clearPending();
+  game.state = 'burst';
+  const b0 = Math.ceil(songTime() / SPB) + C.burst.leadBeats;
+  const seq = []; let last = player.color;
+  for (let i = 0; i < C.burst.length; i++) { let c; c = (last + (Math.random() < 0.5 ? 1 : 5)) % 6; last = c; seq.push({ beat: b0 + i, color: c, result: null }); }
+  game.burst = { seq, hits: 0, endBeat: b0 + C.burst.length + 1, fired: false, camA: 0 };
+  pop('PRISMATIC BURST', '#fff', 50); SFX.riser(); flash('#ffffff', 0.3);
+}
+function burstInput(c) {
+  const B = game.burst; if (!B || B.fired) return;
+  const t = inputTime();
+  player.color = c;
+  const note = B.seq.find(s => s.result === null && Math.abs(t - s.beat * SPB) <= C.burst.window);
+  if (!note) { SFX.fail(); return; }
+  if (note.color === c) {
+    note.result = true; B.hits++; SFX.burstNote(B.hits - 1, c);
+    pop(NAMES[c].toUpperCase() + '!', HEX[c], 34);
+    judge(t); addOrbit(c);
+    sparks.emit(bodyPos(player), c, 60, { speed: 14, life: 0.6 });
+  } else { note.result = false; SFX.miss(); pop('MISS', '#888', 26); }
+}
+function updateBurst(st, dt) {
+  const B = game.burst;
+  for (const s of B.seq) if (s.result === null && st > s.beat * SPB + C.burst.window) { s.result = false; SFX.miss(); pop('MISS', '#888', 26); }
+  updateOrbits(dt);
+  if (!B.fired && st >= B.endBeat * SPB) fireBlast();
+}
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+beam.visible = false; scene.add(beam);
+function fireBlast() {
+  const B = game.burst; B.fired = true;
+  const perfect = B.hits === C.burst.length;
+  const dmg = (C.burst.baseDamage + C.burst.perColorDamage * B.hits) * (perfect ? C.burst.perfectMult : 1);
+  game.beamT = 1.0; game.beamWidth = 0.6 + B.hits * 0.35;
+  SFX.blast(B.hits); flash('#ffffff', 1); hitPause(0.15); shake(1.6);
+  const ep = bodyPos(enemy);
+  for (let i = 0; i < 6; i++) { sparks.emit(ep, i, 50 + B.hits * 15, { speed: 30, life: 1.1, grav: 4 }); glows.emit(ep, i, 6, { speed: 10, life: 0.8 }); }
+  pop(perfect ? 'PERFECT PRISM!' : `PRISM ×${B.hits}`, '#fff', 56);
+  enemy.hp = Math.max(0, enemy.hp - dmg); enemy.hurt = 1;
+  dmgNum(ep, dmg, '#ffffff', 64);
+  clearOrbits();
+  enemy.staggerUntil = songTime() + 2 * SPB; enemy.restBeats = 2;
+  game.state = 'fight'; game.burst = null;
+  checkEnemyState();
+}
+
+// =====================================================================
+// INPUT
+// =====================================================================
+const keys = {};
+addEventListener('keydown', e => {
+  if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+  if (e.repeat) { keys[e.code] = true; return; }
+  keys[e.code] = true;
+  const menuUp = !$('overlay').classList.contains('hidden');
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (game.state === 'calib') endCalib(false); else togglePause(); return; }
+  if (e.code === 'Enter' && menuUp && game.state !== 'calib') { menuAct(game.paused ? 'resume' : game.state === 'won' ? 'next' : 'fight'); return; }
+  if (game.paused) return;
+  if (game.state === 'calib') { if (e.code === 'Space' || e.code === 'Enter') calibTap(); return; }
+  if (e.code === 'KeyH') $('help').classList.toggle('hidden');
+  if (e.code === 'KeyJ') playerClaw();
+  if (e.code === 'KeyK') playerBreath();
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') playerDash();
+  if (e.code === 'KeyQ') playerShift((player.color + 5) % 6);
+  if (e.code === 'KeyE') playerShift((player.color + 1) % 6);
+  if (/^Digit[1-6]$/.test(e.code)) playerShift(+e.code.slice(5) - 1);
+  if (e.code === 'KeyF') startBurst();
+  if (e.code === 'KeyR') smartShift();
+});
+let lastWheel = 0;
+addEventListener('wheel', e => {
+  if (game.paused) return;
+  const t = performance.now(); if (t - lastWheel < C.controls.wheelCooldownMs || Math.abs(e.deltaY) < 1) return; lastWheel = t;
+  playerShift((player.color + (e.deltaY > 0 ? 1 : 5)) % 6);
+}, { passive: true });
+function smartShift() {
+  if (!C.controls.smartShift) return;
+  if (game.state === 'echo') { pop('NO HINTS — ECHO IT YOURSELF', '#8ab', 22); SFX.fail(); return; }
+  let target = player.native;
+  if (game.state === 'burst' && game.burst) { const s = game.burst.seq.find(s => s.result === null); if (s) target = s.color; }
+  else {
+    const n = enemy.pending.find(n => n.telegraphed && !n.done && !n.slam);
+    if (n) { const a = (n.shown + 1) % 6, b = (n.shown + 5) % 6; target = wheelDist(player.color, a) <= wheelDist(player.color, b) ? a : b; }
+  }
+  playerShift(target);
+}
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('contextmenu', e => e.preventDefault());
+// ---- mouse play: click the enemy to attack, click/hold the floor to move, right click to dash ----
+const ray = new THREE.Raycaster(), mouseNDC = new THREE.Vector2(), groundPlane = new THREE.Plane(new V3(0, 1, 0), 0);
+let lmbHeld = false, radial = null;
+const mouse = { x: -999, y: -999, overGL: false };
+const trail = [];          // recent mouse path {x, y, t}: t is on the song clock, for swipes and glyphs
+function trackMouse(x, y) {
+  if (!actx) return;
+  const t = inputTime(); trail.push({ x, y, t }); while (trail.length > 2 && trail[0].t < t - 1.5) trail.shift();
+  if (!inCombat()) return;
+  // a swipe = enough distance, fast enough, in the arrow's direction, close enough to the beat
+  const n = enemy.pending.find(n => n.swipe && n.telegraphed && !n.done && !n.swiped && Math.abs(t - n.impact) <= C.swipe.window); if (!n) return;
+  const from = trail.find(p => p.t >= t - C.swipe.withinSec), dx = x - from.x, dy = y - from.y, along = dx * n.swipe[0] + dy * n.swipe[1];
+  if (along >= C.swipe.distancePx && along >= C.swipe.accuracy * Math.hypot(dx, dy)) { n.swiped = judge(t) || 'good'; }
+}
+function setMouse(e) { if (e) { mouse.x = e.clientX; mouse.y = e.clientY; } mouseNDC.set(mouse.x / innerWidth * 2 - 1, -(mouse.y / innerHeight) * 2 + 1); ray.setFromCamera(mouseNDC, camera); }
+function enemyScreen() { const v = bodyPos(enemy).project(camera); return v.z > 1 ? null : { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; }
+// generous targeting: the mesh itself, or anywhere near its body on screen
+function overEnemy() {
+  if (ray.intersectObject(eDragon.G, true).length > 0) return true;
+  const s = enemyScreen(); return !!s && Math.hypot(mouse.x - s.x, mouse.y - s.y) < C.controls.aimAssistPx;
+}
+const inReach = () => bodyPos(player).distanceTo(bodyPos(enemy)) <= C.claw.range + (enemy.d.scale - 1) * 2;
+// which color slice a screen direction points at (0 = top, clockwise, same layout as the wheel)
+function sliceAt(dx, dy) { let a = Math.atan2(dy, dx) + Math.PI / 2; a = (a + Math.PI * 2 + Math.PI / 6) % (Math.PI * 2); return Math.floor(a / (Math.PI / 3)) % 6; }
+function floorPoint() { const p = new V3(); return ray.ray.intersectPlane(groundPlane, p) ? p : null; }
+const moveMark = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.7, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }));
+moveMark.rotation.x = -Math.PI / 2; moveMark.visible = false; scene.add(moveMark);
+function setMoveTarget(p) { if (!p) return; confine(p); player.moveTarget = p; moveMark.position.set(p.x, 0.05, p.z); moveMark.visible = true; }
+const playing = () => !game.paused && !(menuState() || game.state === 'won' || game.state === 'lost');
+$('gl').addEventListener('mousedown', e => {
+  if (!playing()) return;
+  setMouse(e);
+  if (e.button === 0) {
+    if (overEnemy()) inReach() ? playerClaw() : playerBreath();
+    else { lmbHeld = true; setMoveTarget(floorPoint()); }
+  } else if (e.button === 2) {
+    // open the flick ring: drag out toward a color to shift, or tap to dash
+    radial = { x: e.clientX, y: e.clientY, at: performance.now(), pressT: inputTime(), pick: -1, doneAt: 0 };
+  } else if (e.button === 1) { e.preventDefault(); smartShift(); }
+});
+function dashTowardCursor(pressT) {
+  setMouse();
+  const fp = floorPoint();
+  const dir = fp ? fp.sub(player.pos).setY(0) : new V3();
+  playerDash(dir.lengthSq() > 0.5 ? dir.normalize() : null, pressT);
+}
+addEventListener('mouseup', e => {
+  if (e.button === 0) lmbHeld = false;
+  if (e.button === 2 && radial) {
+    if (radial.pick < 0 && performance.now() - radial.at < C.controls.radialTapMs && playing()) dashTowardCursor(radial.pressT);
+    radial = null;
+  }
+});
+addEventListener('mousemove', e => {
+  mouse.overGL = e.target === $('gl');
+  setMouse(e); if (!game.paused) trackMouse(e.clientX, e.clientY);
+  if (!playing()) { $('gl').style.cursor = 'default'; return; }
+  $('gl').style.cursor = C.controls.cursorBeatRing ? 'none' : (overEnemy() ? 'crosshair' : 'pointer');
+  if (lmbHeld) setMoveTarget(floorPoint());
+  if (radial && radial.pick < 0) {
+    const dx = e.clientX - radial.x, dy = e.clientY - radial.y;
+    if (Math.hypot(dx, dy) >= C.controls.radialFlickPx) { radial.pick = sliceAt(dx, dy); radial.doneAt = performance.now(); playerShift(radial.pick); }
+  }
+});
+// big clickable color wheel
+$('wheel').addEventListener('mousedown', e => {
+  e.stopPropagation(); if (!playing()) return;
+  const r = wheel.getBoundingClientRect(), x = (e.clientX - r.left) / WS - WHEEL.cx, y = (e.clientY - r.top) / WS - WHEEL.cy;
+  const d = Math.hypot(x, y); if (d < WHEEL.r) { smartShift(); return; } if (d > WHEEL.R + 24) return;
+  playerShift(sliceAt(x, y));
+});
+$('burstBar').addEventListener('mousedown', e => { e.stopPropagation(); startBurst(); });
+$('burstLbl').addEventListener('mousedown', e => { e.stopPropagation(); startBurst(); });
+$('helpBtn').addEventListener('mousedown', e => { e.stopPropagation(); $('help').classList.toggle('hidden'); });
+$('pauseBtn').addEventListener('mousedown', e => { e.stopPropagation(); togglePause(); });
+$('overlay').addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  const el = e.target.closest('[data-act]');
+  if (game.state === 'calib') { el ? endCalib(false) : calibTap(); return; }
+  if (el) menuAct(el.dataset.act);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing()) togglePause(); });
+function menuAct(a) {
+  const [act, arg] = a.split(':');
+  if (act === 'fight') startFight();
+  else if (act === 'next') { if (sel < C.rivals.length - 1) chooseRival(sel + 1); else { showLadder(); return; } startFight(); }
+  else if (act === 'rival') { if (!unlocked(+arg)) return; chooseRival(+arg); if (!actx) initAudio(); else { actx.resume(); startSong(rival.song); } showTitle(); }
+  else if (act === 'native') { save.native = +arg; store(); chooseRival(sel); showTitle(); }
+  else if (act === 'menu') showLadder();
+  else if (act === 'calib') startCalib();
+  else if (act === 'resume') resumeFight();
+}
+
+function fwdToEnemy() { const f = new V3().subVectors(enemy.pos, player.pos); f.y = 0; if (f.lengthSq() < 1e-4) f.set(0, 0, 1); return f.normalize(); }
+function moveInput() {
+  const f = fwdToEnemy(), r = new V3(-f.z, 0, f.x);
+  const ix = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), iz = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
+  const v = f.multiplyScalar(iz).addScaledVector(r, ix);
+  return v.lengthSq() > 0 ? v.normalize() : v;
+}
+
+// =====================================================================
+// FLOW
+// =====================================================================
+function clearField() {
+  for (const b of breaths) scene.remove(b.mesh); breaths.length = 0;
+  clearOrbits(); if (enemy) clearPending();
+  game.burst = game.echo = game.glyph = null; game.beamT = 0; moveMark.visible = false; lmbHeld = false; radial = null;
+}
+function chooseRival(i) { sel = i; rival = C.rivals[i]; clearField(); resetEntities(); dressRival(); }
+function showLadder() { game.state = 'title'; game.paused = false; chooseRival(sel); actx.resume(); startSong(rival.song); showTitle(); }
+function startFight() {
+  if (!actx) initAudio(); else actx.resume();
+  chooseRival(sel);
+  game.paused = false; game.fightId++; game.state = 'countin'; game.fightStartBeat = C.tempo.countInBeats;
+  game.stats = newStats(); hitErrors.length = 0; cursorFb = null;
+  startSong(rival.song);
+  $('help').classList.add('hidden'); $('overlay').classList.add('hidden');
+}
+// ---- pause: suspending the audio clock freezes the whole fight, since everything runs on song time ----
+let resumeTimers = [];
+function togglePause() {
+  if (game.paused) { if ($('overlay').classList.contains('hidden')) stopResume(); else resumeFight(); return; }
+  if (!playing()) return;
+  game.paused = true; radial = null; lmbHeld = false; for (const k in keys) keys[k] = false;
+  actx.suspend(); showPause();
+}
+function showPause() {
+  const o = $('overlay'); o.classList.remove('hidden');
+  o.innerHTML = `<h1>PAUSED</h1><p>${rival.name} · ${rival.song.bpm} BPM</p>
+  <div class="btns"><div class="btn go" data-act="resume">RESUME</div><div class="btn" data-act="fight">RESTART</div><div class="btn" data-act="menu">LADDER</div></div>
+  <div class="hint">Enter or Esc to resume</div>`;
+}
+function stopResume() { resumeTimers.forEach(clearTimeout); resumeTimers = []; showPause(); }
+// count 3, 2, 1 in tempo, timed so the song picks up exactly where the count leaves off
+function resumeFight() {
+  $('overlay').classList.add('hidden');
+  const b = songTime() / SPB, phase = b - Math.floor(b), at = (s, f) => resumeTimers.push(setTimeout(f, s * 1000));
+  [3, 2, 1].forEach((n, i) => at(i * SPB, () => pop(String(n), '#fff', 70)));
+  at((2 + phase) * SPB, () => { resumeTimers = []; game.paused = false; trail.length = 0; actx.resume(); });
+}
+const fmtMs = s => `${s >= 0 ? '+' : '−'}${Math.abs(Math.round(s * 1000))} ms`;
+const calibBtn = () => `<div class="btn" data-act="calib">CALIBRATE TIMING<small>${fmtMs(C.timing.inputOffset)}</small></div>`;
+const RAINBOW = `linear-gradient(90deg,${HEX.join(',')})`;
+function ladderHTML() {
+  return `<div class="ladder">${C.rivals.map((r, i) => {
+    const open = unlocked(i), best = save.best[i];
+    return `<div class="card ${i === sel ? 'on' : ''} ${open ? '' : 'locked'}" ${open ? `data-act="rival:${i}"` : ''}>
+      <i style="background:${r.prismatic ? RAINBOW : HEX[r.color]}"></i>
+      <b>${open ? r.name : '???'}</b><small>${r.song.bpm} BPM</small>
+      <span>${open ? r.hint : `Beat ${C.rivals[i - 1].name} first`}</span>
+      <em style="color:${GRADE_COL[best] || '#fff5'}">${best || (open ? '–' : '')}</em></div>`; }).join('')}</div>`;
+}
+function nativeHTML() {
+  const own = natives();
+  return `<div class="natives"><span>YOUR NATIVE COLOR <small>+${Math.round((C.nativeBonus - 1) * 100)}% damage while wearing it</small></span>
+    ${HEX.map((h, c) => own.includes(c) ? `<i class="sw ${c === save.native ? 'on' : ''}" style="background:${h}" data-act="native:${c}" title="${NAMES[c]}"></i>` : `<i class="sw no" title="${NAMES[c]}: beat its rival to unlock"></i>`).join('')}</div>`;
+}
+function showTitle(note = '') {
+  const o = $('overlay'); o.classList.remove('hidden');
+  o.innerHTML = `<h1>CHROMA DRAGONS</h1>
+  <p><b>Shape</b> says what to do. <b>Color</b> says which color. <b>The beat</b> says when.</p>
+  <div class="legend">
+    <div><svg viewBox="-12 -12 24 24"><path d="M0-10 10 0 0 10-10 0z" fill="${HEX[1]}"/></svg><b>Diamond</b>Right-drag to a color <b>next to it</b> on the wheel. Right on the hit = parry</div>
+    <div><svg viewBox="-12 -12 24 24"><path d="M0-10 10 8-10 8z" fill="#fff"/></svg><b>Triangle</b>Slam. <b>Right tap</b> to dash through it</div>
+    <div><svg viewBox="-12 -12 24 24"><path d="M10 0 0-9V-4H-10V4H0V9z" fill="${HEX[3]}"/></svg><b>Arrow</b><b>Swipe the mouse</b> that way to knock it back</div>
+    <div><svg viewBox="-12 -12 24 24"><path d="M0-9 9 7H-9z" fill="none" stroke="${HEX[5]}" stroke-width="2.5"/></svg><b>Glyph</b><b>Trace it</b> with the mouse, one corner per beat</div>
+    <div><svg viewBox="-12 -12 24 24"><circle cx="-6" r="4" fill="${HEX[0]}"/><circle cx="6" r="4" fill="${HEX[2]}"/></svg><b>Echo</b>It sings colors, you <b>flick them back</b></div>
+  </div>
+  <p class="sm">Left-click the rival on the beat to attack, or the floor to move. Opposite colors hit twice as hard, both ways.</p>
+  ${ladderHTML()}${nativeHTML()}
+  ${note ? `<p style="color:#7dffb0">${note}</p>` : ''}
+  <div class="btns"><div class="btn go" data-act="fight">FIGHT ${rival.name.toUpperCase()}</div>${calibBtn()}</div>`;
+}
+const GRADE_COL = { S: '#ffe36a', A: '#7dffb0', B: '#8fd0ff', C: '#fff', D: '#ff6a7a' };
+function gradeOf(won) {
+  const s = game.stats, total = s.perfect + s.great + s.good + s.off, acc = total ? (s.perfect + s.great * 0.8 + s.good * 0.5) / total : 0;
+  return { acc, total, grade: !won ? (acc >= 0.7 ? 'B' : acc >= 0.5 ? 'C' : 'D') : acc >= 0.85 && s.dmgTaken < 40 ? 'S' : acc >= 0.7 ? 'A' : acc >= 0.5 ? 'B' : 'C' };
+}
+function statsHTML(won) {
+  const s = game.stats, { acc, total, grade } = gradeOf(won), gcol = GRADE_COL[grade];
+  const avg = s.offsets.length ? s.offsets.reduce((a, b) => a + b, 0) / s.offsets.length : 0;
+  let tip = '';
+  if (s.offsets.length >= 8 && Math.abs(avg) > 0.018) tip = `<p style="font-size:13px;opacity:.8">You hit about ${Math.abs(Math.round(avg * 1000))} ms ${avg > 0 ? 'late' : 'early'} on average. Try CALIBRATE TIMING.</p>`;
+  const row = (k, v, c = '#fff') => `<tr><td>${k}</td><td style="color:${c}">${v}</td></tr>`;
+  return `<div class="grade" style="color:${gcol}">${grade}</div><table class="stats">
+    ${row('Accuracy', Math.round(acc * 100) + '%')}
+    ${row('Perfect / Great / Good / Off', `<span style="color:${TIER_COL.perfect}">${s.perfect}</span> / <span style="color:${TIER_COL.great}">${s.great}</span> / <span style="color:${TIER_COL.good}">${s.good}</span> / <span style="color:${TIER_COL.off}">${s.off}</span>`)}
+    ${row('Average timing', total ? fmtMs(avg) : '—')}
+    ${row('Max combo', s.maxCombo)}
+    ${row('Chroma parries', s.parries, '#ffe36a')}
+    ${row('Dodges (perfect)', `${s.dodges} (${s.perfectDodges})`)}
+    ${row('Swipes · echoes · glyphs', `${s.swipes} · ${s.echoes} · ${s.glyphs}`)}
+    ${row('Damage taken', Math.round(s.dmgTaken), '#ff6a7a')}
+  </table>${tip}`;
+}
+function endScreen(title, sub, won) {
+  const o = $('overlay'), last = sel === C.rivals.length - 1; o.classList.remove('hidden');
+  const btns = won ? `<div class="btn go" data-act="${last ? 'menu' : 'next'}">${last ? 'LADDER' : 'NEXT: ' + C.rivals[sel + 1].name.toUpperCase()}</div><div class="btn" data-act="fight">REMATCH</div>`
+    : `<div class="btn go" data-act="fight">TRY AGAIN</div>`;
+  o.innerHTML = `<h1>${title}</h1><p>${sub}</p>${statsHTML(won)}<div class="btns">${btns}${won && last ? '' : '<div class="btn" data-act="menu">LADDER</div>'}${calibBtn()}</div>`;
+}
+function later(ms, f) { const id = game.fightId; setTimeout(() => { if (game.fightId === id && (game.state === 'won' || game.state === 'lost')) f(); }, ms); }
+function win() {
+  game.state = 'won'; clearPending(); SFX.blast(6); flash('#ffffff', 1); shake(2);
+  for (let i = 0; i < 6; i++) sparks.emit(bodyPos(enemy), i, 150, { speed: 35, life: 1.5, grav: 5 });
+  const first = !save.beaten.includes(sel), { grade } = gradeOf(true), order = 'SABCD', old = save.best[sel];
+  if (first) save.beaten.push(sel);
+  if (!old || order.indexOf(grade) < order.indexOf(old)) save.best[sel] = grade;
+  store();
+  const gift = !first ? '' : rival.prismatic ? ' Every rival has fallen. The whole wheel is yours.' : ` You can now fight as a native <b style="color:${HEX[rival.color]}">${NAMES[rival.color]}</b> dragon. Pick it on the ladder.`;
+  later(1600, () => endScreen('VICTORY', `${rival.name} falls.${gift}`, true));
+}
+function lose() {
+  if (game.state === 'lost') return;
+  game.state = 'lost'; clearPending(); clearOrbits(); game.echo = game.glyph = null; SFX.roar(); flash('#ff0030', 0.8); shake(1.5);
+  later(1400, () => endScreen('DEFEATED', `${rival.name} is still standing. ${rival.hint}`, false));
+}
+// ---- timing calibration: click along with the kick drum ----
+let cal = null;
+function startCalib() {
+  if (!actx) initAudio(); else actx.resume();
+  game.state = 'calib'; game.paused = false; cal = { taps: [] }; chooseRival(sel); startSong(rival.song);
+  $('overlay').innerHTML = `<h1>CALIBRATE</h1>
+    <p>Click anywhere <b>exactly on each kick drum</b>, in time with the pulsing circle. Use the same mouse and speakers or headphones you play with.</p>
+    <div id="calPulse"></div><div id="calCount">0 / ${C.calibration.taps}</div>
+    <div class="btns" style="justify-content:center"><div class="btn" data-act="cancel">CANCEL</div></div>`;
+}
+function calibTap() {
+  if (!cal) return;
+  cal.taps.push(beatOffset(songTime() - evLag));
+  $('calCount').textContent = `${cal.taps.length} / ${C.calibration.taps}`;
+  if (cal.taps.length >= C.calibration.taps) endCalib(true);
+}
+function endCalib(apply) {
+  let note = '';
+  if (apply && cal) {
+    const t = cal.taps.slice(C.calibration.skip).sort((a, b) => a - b), med = t[Math.floor(t.length / 2)];
+    C.timing.inputOffset = Math.round(-med * 1000) / 1000;
+    try { localStorage.setItem('cd_inputOffset', C.timing.inputOffset); } catch (e) {}
+    note = `Timing calibrated: offset ${fmtMs(C.timing.inputOffset)} (you were clicking ${Math.abs(Math.round(med * 1000))} ms ${med > 0 ? 'late' : 'early'}). Saved for next time.`;
+  }
+  cal = null; game.state = 'title'; startSong(rival.song); showTitle(note);
+}
+showTitle();
+function onBeat(b) {
+  if (game.state === 'countin') {
+    const left = game.fightStartBeat - b;
+    if (b === 0) pop(rival.name.toUpperCase(), rival.prismatic ? '#fff' : HEX[rival.color], 64);
+    if (left >= 1 && left <= 3) pop(String(left), '#fff', 70);
+    if (left === 0) { game.state = 'fight'; pop('FIGHT!', '#ffe330', 80); flash('#ffffff', 0.3); }
+  }
+  if (game.state === 'burst' && game.burst) {
+    const s = game.burst.seq.find(s => s.beat === b + 1);
+    if (s) pop('→ ' + NAMES[s.color].toUpperCase(), HEX[s.color], 28);
+  }
+  aiBeat(b);
+}
+
+// =====================================================================
+// UPDATE
+// =====================================================================
+const tmp = new V3(), tmp2 = new V3();
+function angleLerp(a, b, t) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
+function updatePlayer(dt) {
+  const p = player, cp = C.player, canMove = ['fight', 'countin', 'echo', 'glyph'].includes(game.state);
+  const kb = moveInput();
+  if (kb.lengthSq() > 0) { p.moveTarget = null; moveMark.visible = false; }
+  let wish = kb.multiplyScalar(cp.moveSpeed);
+  if (p.moveTarget) {
+    const to = new V3().subVectors(p.moveTarget, p.pos).setY(0), d = to.length();
+    if (d < 0.8 && !lmbHeld) { p.moveTarget = null; moveMark.visible = false; }
+    else wish = to.normalize().multiplyScalar(cp.moveSpeed * Math.min(1, d / 2));
+  }
+  if (!canMove) wish.set(0, 0, 0);
+  const k = 1 - Math.exp(-dt * cp.moveResponse);
+  p.vel.x += (wish.x - p.vel.x) * k; p.vel.z += (wish.z - p.vel.z) * k;
+  if (p.dashT > 0) {
+    p.dashT -= dt; p.vel.x = p.dashDir.x * C.dash.speed; p.vel.z = p.dashDir.z * C.dash.speed;
+    const bp = bodyPos(p);
+    sparks.emit(bp, p.color, 8, { speed: 2, life: 0.45, jitter: 0.8 }); glows.emit(bp, p.color, 1, { speed: 0.5, life: 0.35 });
+    if (p.dashT <= 0) { p.vel.x *= 0.3; p.vel.z *= 0.3; }
+  }
+  if (canMove && keys.Space) p.vel.y = cp.flyUpSpeed;
+  else if (canMove && keys.KeyC) p.vel.y = -cp.diveSpeed;
+  else if (C.controls.autoAltitude && canMove) p.vel.y = clamp((enemy.pos.y + C.controls.altitudeOffset - p.pos.y) * 2.5, -cp.diveSpeed, cp.flyUpSpeed);
+  else p.vel.y -= cp.gravity * dt * (p.pos.y > 0 ? 1 : 0);
+  p.pos.addScaledVector(p.vel, dt);
+  if (p.pos.y <= 0) { p.pos.y = 0; if (p.vel.y < 0) p.vel.y = 0; }
+  if (p.pos.y >= cp.maxHeight) { p.pos.y = cp.maxHeight; if (p.vel.y > 0) p.vel.y = 0; }
+  confine(p.pos);
+  separate();
+  const f = fwdToEnemy(); p.yaw = angleLerp(p.yaw, Math.atan2(f.x, f.z), 1 - Math.exp(-dt * 12));
+  p.dashCd -= dt; p.iframe -= dt; p.clawCd -= dt; p.breathCd -= dt;
+  p.lunge = Math.max(0, p.lunge - dt * 6); p.hurt = Math.max(0, p.hurt - dt * 4);
+  p.energy = Math.min(cp.maxEnergy, p.energy + cp.energyRegen * dt);
+}
+function confine(pos) { const r = Math.hypot(pos.x, pos.z); if (r > ARENA_R) { pos.x *= ARENA_R / r; pos.z *= ARENA_R / r; } }
+function separate() {
+  tmp.subVectors(player.pos, enemy.pos); tmp.y = 0; const d = tmp.length(), min = 4.2;
+  if (d < min && d > 1e-3) player.pos.addScaledVector(tmp.normalize(), min - d);
+}
+function updateEnemy(dt, st) {
+  const e = enemy, P = phaseCfg(), staggered = st < e.staggerUntil;
+  e.energy = Math.min(C.enemy.maxEnergy, e.energy + C.enemy.energyRegen * dt);
+  const toP = tmp.subVectors(player.pos, e.pos); toP.y = 0; const dist = toP.length(); toP.normalize();
+  if (!staggered && ['fight', 'countin', 'echo', 'glyph'].includes(game.state)) {
+    const tang = tmp2.set(-toP.z, 0, toP.x).multiplyScalar(e.strafe);
+    const want = new V3().addScaledVector(toP, (dist - C.enemy.preferredDistance) * 0.6).addScaledVector(tang, 1);
+    if (want.length() > 1) want.normalize();
+    want.multiplyScalar(P.moveSpeed);
+    const k = 1 - Math.exp(-dt * 3);
+    e.vel.x += (want.x - e.vel.x) * k; e.vel.z += (want.z - e.vel.z) * k;
+    const [lo, hi] = C.enemy.hoverHeight;
+    const targetAlt = clamp(lo + (hi - lo) * (0.5 + 0.5 * Math.sin(st * 0.7)) + player.pos.y * 0.5, 0, C.player.maxHeight);
+    e.pos.y += (targetAlt - e.pos.y) * (1 - Math.exp(-dt * 2));
+  } else { e.vel.multiplyScalar(Math.exp(-dt * 4)); }
+  e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
+  confine(e.pos);
+  e.yaw = angleLerp(e.yaw, Math.atan2(toP.x, toP.z), 1 - Math.exp(-dt * 8));
+  e.recoil = Math.max(0, e.recoil - dt * 4); e.hurt = Math.max(0, e.hurt - dt * 4);
+  if (staggered && Math.random() < 0.4) sparks.emit(bodyPos(e).add(new V3(0, 2.5, 0)), randInt(0, 5), 1, { speed: 3, life: 0.5 });
+}
+function updateBreaths(dt) {
+  const ep = bodyPos(enemy);
+  for (let i = breaths.length - 1; i >= 0; i--) {
+    const b = breaths[i];
+    const want = tmp.subVectors(ep, b.pos).normalize().multiplyScalar(C.breath.speed);
+    b.vel.lerp(want, 1 - Math.exp(-dt * 3));
+    b.pos.addScaledVector(b.vel, dt); b.life -= dt; b.mesh.position.copy(b.pos);
+    sparks.emit(b.pos, b.color, 4, { speed: 2, life: 0.3, jitter: 0.3 });
+    let hit = b.pos.distanceTo(ep) < C.breath.hitRadius * enemy.d.scale;
+    if (hit && inCombat()) hitEnemy(C.breath.damage, b.color, b.onBeat, b.pos.clone());
+    if (hit || b.life <= 0) { scene.remove(b.mesh); b.mesh.material.dispose(); breaths.splice(i, 1); }
+  }
+}
+function animDragon(ent, dt, t, extra) {
+  const d = ent.d;
+  d.disp.lerp(COLS[ent.color], 1 - Math.exp(-dt * C.shift.blendSpeed));
+  const hurtC = ent.hurt > 0 ? d.disp.clone().lerp(new THREE.Color(1, 1, 1), ent.hurt * 0.7) : d.disp;
+  d.body.color.copy(hurtC); d.body.emissive.copy(d.disp); d.body.emissiveIntensity = 0.08 + ent.hurt * 0.4;
+  d.wing.color.copy(d.disp); d.wing.emissive.copy(d.disp);
+  d.light.color.copy(d.disp);
+  d.G.position.set(ent.pos.x, ent.pos.y + 1.4 * d.scale, ent.pos.z);
+  d.G.rotation.y = ent.yaw;
+  const air = ent.pos.y > 0.2, sp = air ? 9 : 3.5;
+  const a = Math.sin(t * sp) * (air ? 0.75 : 0.25) + 0.2;
+  d.wingL.rotation.z = a; d.wingR.rotation.z = -a;
+  d.tails.forEach((s, i) => { s.rotation.y = Math.sin(t * 2.6 - i * 0.6) * 0.16; s.rotation.x = Math.sin(t * 1.7 - i * 0.5) * 0.05 + 0.03; });
+  d.R.position.y = air ? Math.sin(t * sp) * 0.12 : 0;
+  d.R.position.z = extra.lunge * 0.9;
+  d.head.rotation.x = -extra.lunge * 0.4;
+  d.R.rotation.z = extra.wobble ? Math.sin(t * 30) * 0.12 : 0;
+  d.shadow.position.set(ent.pos.x, 0.03, ent.pos.z);
+  d.shadow.material.opacity = 0.45 / (1 + ent.pos.y * 0.15);
+}
+function updateCamera(dt, st) {
+  const pb = bodyPos(player), eb = bodyPos(enemy);
+  let camPos, look;
+  if (game.state === 'burst' && game.burst) {
+    game.burst.camA += dt * 0.6;
+    const f = fwdToEnemy(), base = Math.atan2(-f.x, -f.z) + Math.sin(game.burst.camA) * 0.9;
+    camPos = new V3(pb.x + Math.sin(base) * 8, pb.y + 3, pb.z + Math.cos(base) * 8);
+    look = pb.clone().lerp(eb, 0.4);
+  } else if (menuState()) {
+    const a = performance.now() * 0.00012;
+    camPos = new V3(Math.sin(a) * 30, 12, Math.cos(a) * 30); look = new V3(0, 3, 0);
+  } else {
+    const f = fwdToEnemy(), r = new V3(-f.z, 0, f.x);
+    camPos = pb.clone().addScaledVector(f, -11).addScaledVector(r, -2.2); camPos.y = pb.y + 4.5;
+    look = pb.clone().lerp(eb, 0.45); look.y += 0.8;
+  }
+  camera.position.lerp(camPos, 1 - Math.exp(-dt * 7));
+  camera.lookAt(look);
+  if (game.shake > 0.001) {
+    camera.position.add(new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(game.shake * 0.5));
+    camera.rotation.z += rand(-1, 1) * game.shake * 0.02;
+    game.shake *= Math.exp(-dt * 9);
+  }
+}
+
+// =====================================================================
+// HUD
+// =====================================================================
+const lane = $('lane'), lctx = lane.getContext('2d'), wheel = $('wheel'), wctx = wheel.getContext('2d');
+const DPR = Math.min(devicePixelRatio, 2);
+const LW = 640, LH = 104;
+const WHEEL = { cx: 115, cy: 108, R: 84, r: 46 };
+let WS = 1, laneX = innerWidth / 2;       // wheel scale and lane center, fitted to the window so they never overlap
+function layout() {
+  WS = Math.min(C.controls.wheelScale, innerWidth / 900, innerHeight / 480);
+  const WW = 230 * WS, WH = 270 * WS;
+  lane.width = LW * DPR; lane.height = LH * DPR; lane.style.width = LW + 'px'; lane.style.height = LH + 'px';
+  wheel.width = WW * DPR; wheel.height = WH * DPR; wheel.style.width = WW + 'px'; wheel.style.height = WH + 'px';
+  laneX = Math.max(90 + LW / 2, Math.min(innerWidth / 2, innerWidth - WW - 22 - LW / 2)); lane.style.left = laneX + 'px';
+}
+layout(); addEventListener('resize', layout);
+function setBar(id, f) { $(id).style.transform = `scaleX(${clamp(f, 0, 1)})`; }
+function drawLane(st) {
+  const g = lctx; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, LW, LH);
+  g.fillStyle = 'rgba(8,6,18,.72)'; g.fillRect(0, 18, LW, LH - 18);
+  g.strokeStyle = 'rgba(255,255,255,.18)'; g.strokeRect(0.5, 18.5, LW - 1, LH - 19);
+  const hitX = 64, ppb = (LW - hitX - 20) / 4, bNow = st / SPB, cy = 18 + (LH - 18) / 2;
+  for (let k = Math.ceil(bNow - 0.3); k <= bNow + 4.3; k++) {
+    const x = hitX + (k - bNow) * ppb; if (x < 0) continue;
+    g.strokeStyle = k % 4 === 0 ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.2)'; g.lineWidth = k % 4 === 0 ? 2 : 1;
+    g.beginPath(); g.moveTo(x, 24); g.lineTo(x, LH - 6); g.stroke();
+  }
+  const since = bNow - Math.floor(bNow), pulse = Math.exp(-since * 6);
+  g.beginPath(); g.arc(hitX, cy, 24 + pulse * 6, 0, Math.PI * 2); g.fillStyle = HEX[player.color]; g.globalAlpha = 0.9; g.fill();
+  g.globalAlpha = 1; g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+  g.fillStyle = '#000'; g.font = '800 11px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOU', hitX, cy);
+  let first = null;
+  if (game.state === 'burst' && game.burst) {
+    for (const s of game.burst.seq) {
+      const x = hitX + (s.beat - bNow) * ppb; if (x < -30 || x > LW + 30) continue;
+      g.beginPath(); g.arc(x, cy, 20, 0, Math.PI * 2); g.fillStyle = HEX[s.color]; g.globalAlpha = s.result === false ? 0.25 : 1; g.fill();
+      g.globalAlpha = 1; g.strokeStyle = s.result ? '#fff' : 'rgba(255,255,255,.6)'; g.lineWidth = s.result ? 5 : 2; g.stroke();
+      g.fillStyle = '#000'; g.font = '900 15px Segoe UI'; g.fillText(String(s.color + 1), x, cy);
+    }
+    g.fillStyle = '#fff'; g.font = '800 12px Segoe UI'; g.textAlign = 'left'; g.fillText('PRISMATIC BURST: right-drag flick to each color on its beat', 8, 9);
+    return;
+  }
+  if (game.state === 'echo' && game.echo) { drawEchoLane(g, bNow, hitX, ppb, cy); return; }
+  if (game.state === 'glyph' && game.glyph) {
+    game.glyph.nodes.forEach((d, i) => {
+      const x = hitX + (d.beat - bNow) * ppb; if (x < -30 || x > LW + 30) return;
+      g.beginPath(); g.arc(x, cy, 15, 0, Math.PI * 2); g.fillStyle = d.result === false ? '#ff4060' : d.result ? '#7dffb0' : HEX[player.color]; g.globalAlpha = d.result === null ? 1 : 0.5; g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#000'; g.font = '900 13px Segoe UI'; g.textAlign = 'center'; g.fillText(i + 1, x, cy);
+    });
+    g.fillStyle = '#fff'; g.font = '800 12px Segoe UI'; g.textAlign = 'left'; g.fillText('GLYPH: be on each corner as its beat hits. It strikes in your color', 8, 9); return;
+  }
+  for (const n of enemy.pending) {
+    if (!n.telegraphed) continue;
+    const x = hitX + (n.impact / SPB - bNow) * ppb;
+    if (!first) first = n;
+    if (n.slam) {
+      g.beginPath(); g.moveTo(x, cy - 22); g.lineTo(x + 20, cy + 15); g.lineTo(x - 20, cy + 15); g.closePath();
+      g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#ff4060'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#000'; g.font = '900 10px Segoe UI'; g.textAlign = 'center'; g.fillText('DASH', x, cy + 6);
+      continue;
+    }
+    if (n.swipe) { arrow(g, x, cy, n.swipe, 21, HEX[n.shown], '#fff', 2); continue; }
+    g.save(); g.translate(x, cy); g.rotate(Math.PI / 4);
+    g.fillStyle = HEX[n.shown]; g.fillRect(-15, -15, 30, 30);
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(-15, -15, 30, 30); g.restore();
+    g.fillStyle = '#000'; g.font = '900 12px Segoe UI'; g.textAlign = 'center'; g.fillText(NAMES[n.shown][0], x, cy);
+  }
+  g.textAlign = 'left'; g.font = '800 12px Segoe UI';
+  if (first && first.swipe) { g.fillStyle = HEX[first.shown]; g.fillText(`ARROW: SWIPE THE MOUSE ${dirName(first.swipe)} ON THE BEAT`, 8, 9); }
+  else if (first && first.slam) { g.fillStyle = '#fff'; g.fillText('SLAM: RIGHT TAP TO DASH THROUGH IT ON THE BEAT', 8, 9); }
+  else if (first) {
+    const r1 = (first.shown + 1) % 6, r2 = (first.shown + 5) % 6;
+    g.fillStyle = '#fff'; g.fillText(`INCOMING ${NAMES[first.shown].toUpperCase()} — RESIST WITH`, 8, 9);
+    const w = g.measureText(`INCOMING ${NAMES[first.shown].toUpperCase()} — RESIST WITH `).width + 8;
+    [r1, r2].forEach((c, i) => { g.fillStyle = HEX[c]; g.fillRect(w + i * 92, 2, 86, 14); g.fillStyle = '#000'; g.fillText(`${c + 1} ${NAMES[c]}`, w + i * 92 + 5, 9.5); });
+  } else { g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText('BEAT LANE — attacks scroll in and hit at the ring', 8, 9); }
+}
+const dirName = d => d[0] > 0 ? 'RIGHT' : d[0] < 0 ? 'LEFT' : d[1] > 0 ? 'DOWN' : 'UP';
+function arrow(g, x, y, d, s, fill, stroke, w) {
+  g.save(); g.translate(x, y); g.rotate(Math.atan2(d[1], d[0])); g.beginPath();
+  g.moveTo(s, 0); g.lineTo(0, -s * 0.85); g.lineTo(0, -s * 0.36); g.lineTo(-s, -s * 0.36); g.lineTo(-s, s * 0.36); g.lineTo(0, s * 0.36); g.lineTo(0, s * 0.85); g.closePath();
+  g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = stroke; g.lineWidth = w; g.stroke(); } g.restore();
+}
+function drawEchoLane(g, bNow, hitX, ppb, cy) {
+  const E = game.echo, my = bNow >= E.turn - 0.5, tx = hitX + (E.turn - 0.5 - bNow) * ppb;
+  if (tx > 0 && tx < LW) { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(tx, 19, LW - tx, LH - 20); g.fillStyle = '#fff'; g.fillRect(tx - 1, 19, 2, LH - 20); }
+  g.textAlign = 'center';
+  for (const n of E.notes) {
+    const cx = hitX + (n.call - bNow) * ppb, ax = hitX + (n.beat - bNow) * ppb;
+    if (cx > -30 && cx < LW + 30 && !(E.hidden && n.called && bNow > n.call + 0.6)) {
+      g.beginPath(); g.arc(cx, cy, 15, 0, Math.PI * 2); g.fillStyle = HEX[n.c]; g.globalAlpha = n.called ? 0.4 : 0.9; g.fill(); g.globalAlpha = 1;
+      g.fillStyle = '#000'; g.font = '900 15px Segoe UI'; g.fillText('♪', cx, cy);
+    }
+    if (ax > -30 && ax < LW + 30) {
+      const show = !E.hidden || n.result !== null;
+      g.beginPath(); g.arc(ax, cy, 20, 0, Math.PI * 2); g.fillStyle = show ? HEX[n.c] : '#1a1626'; g.globalAlpha = n.result === false ? 0.25 : 1; g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = '#fff'; g.lineWidth = n.result ? 5 : 2; g.stroke(); g.fillStyle = show ? '#000' : '#fff'; g.font = '900 15px Segoe UI'; g.fillText(show ? n.c + 1 : '?', ax, cy);
+    }
+  }
+  g.fillStyle = '#fff'; g.font = '800 12px Segoe UI'; g.textAlign = 'left';
+  g.fillText(my ? 'YOUR TURN: right-drag flick the same colors, one per beat' : E.hidden ? 'LISTEN AND REMEMBER: you will answer from memory' : 'LISTEN: you answer after the line', 8, 9);
+}
+function drawWheel() {
+  const g = wctx; g.setTransform(DPR * WS, 0, 0, DPR * WS, 0, 0); g.clearRect(0, 0, 230, 270);
+  const { cx, cy, R, r } = WHEEL;
+  g.fillStyle = 'rgba(8,6,18,.72)'; g.beginPath(); g.arc(cx, cy, R + 22, 0, Math.PI * 2); g.fill();
+  const ang = i => -Math.PI / 2 + i * Math.PI / 3;
+  for (let i = 0; i < 6; i++) {
+    const a = ang(i), hot = i === player.color || i === enemy.color;
+    g.beginPath(); g.arc(cx, cy, R, a - Math.PI / 6 + 0.02, a + Math.PI / 6 - 0.02); g.arc(cx, cy, r, a + Math.PI / 6 - 0.02, a - Math.PI / 6 + 0.02, true); g.closePath();
+    g.fillStyle = HEX[i]; g.globalAlpha = hot ? 1 : 0.35; g.fill(); g.globalAlpha = 1;
+    if (wheelDist(i, player.color) === 1) { g.strokeStyle = '#7dffb0'; g.lineWidth = 2; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]); }
+    if (wheelDist(i, player.color) === 3) { g.strokeStyle = '#ff4060'; g.lineWidth = 3; g.stroke(); }
+  }
+  const pa = ang(player.color), ea = ang(enemy.color);
+  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath();
+  g.moveTo(cx + Math.cos(pa) * r, cy + Math.sin(pa) * r); g.lineTo(cx - Math.cos(pa) * r, cy - Math.sin(pa) * r); g.stroke(); g.setLineDash([]);
+  const marker = (a, out, label, fill) => {
+    const rr = out ? R + 12 : r - 12, x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+    g.beginPath(); g.arc(x, y, 11, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = fill === '#fff' ? '#000' : '#fff'; g.font = '900 9px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x, y);
+  };
+  marker(ea, false, 'FOE', '#200');
+  marker(pa, true, 'YOU', '#fff');
+  for (let i = 0; i < 6; i++) { const a = ang(i); g.fillStyle = '#000'; g.font = '900 12px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, cx + Math.cos(a) * (R + r) / 2, cy + Math.sin(a) * (R + r) / 2); }
+  const m = mult(player.color, enemy.color);
+  const myDmg = m * (player.color === player.native ? C.nativeBonus : 1);
+  const theirMult = mult(enemy.color, player.color) * (enemy.color === enemy.native ? C.nativeBonus : 1);
+  const col = v => v > 1.05 ? '#ffe36a' : v < 0.95 ? '#9aa3b5' : '#fff';
+  g.textAlign = 'left'; g.font = '800 12px Segoe UI'; g.textBaseline = 'alphabetic';
+  g.fillStyle = col(myDmg); g.fillText(`YOUR HITS  ×${myDmg.toFixed(2)}`, 14, 222);
+  g.fillStyle = col(theirMult); g.fillText(`ITS BODY  ×${theirMult.toFixed(2)}`, 14, 240);
+  const next = enemy.pending.find(n => n.telegraphed && !n.slam);
+  if (next) { const nm = mult(next.shown, player.color); g.fillStyle = nm >= 2 ? '#ff4060' : nm < 1 ? '#7dffb0' : '#fff'; g.fillText(`INCOMING ${NAMES[next.shown]} ×${nm}`, 14, 258); }
+  else { g.fillStyle = 'rgba(255,255,255,.5)'; g.fillText('green = resists · red = ×2', 14, 258); }
+}
+// ---------- screen-space FX: cursor beat ring, flick ring, timing bar ----------
+const fxc = $('fx'), fctx = fxc.getContext('2d');
+function sizeFx() { fxc.width = innerWidth * DPR; fxc.height = innerHeight * DPR; fxc.style.width = innerWidth + 'px'; fxc.style.height = innerHeight + 'px'; }
+sizeFx(); addEventListener('resize', sizeFx);
+const ring = (g, x, y, r, col, w, alpha = 1) => { g.globalAlpha = alpha; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.strokeStyle = col; g.lineWidth = w; g.stroke(); g.globalAlpha = 1; };
+// the cue the cursor should care about next: { col, beat, slam, resist:[a,b] | target }
+function nextCue(bNow) {
+  if (game.state === 'burst' && game.burst) {
+    const s = game.burst.seq.find(s => s.result === null);
+    return s ? { col: HEX[s.color], beat: s.beat, target: s.color } : null;
+  }
+  if (game.state === 'echo' && game.echo) {
+    const E = game.echo, a = E.notes.find(n => !n.called), n = a || E.notes.find(n => n.result === null); if (!n) return null;
+    if (a) return { col: HEX[a.c], beat: a.call, label: 'LISTEN' };
+    return E.hidden ? { col: '#ffffff', beat: n.beat, label: '?' } : { col: HEX[n.c], beat: n.beat, target: n.c };
+  }
+  if (game.state === 'glyph' && game.glyph) { const d = game.glyph.nodes.find(d => d.result === null); return d ? { col: HEX[player.color], beat: d.beat } : null; }
+  const n = enemy.pending.find(n => n.telegraphed && !n.done);
+  if (!n) return null;
+  return { col: noteHex(n), beat: n.impact / SPB, label: n.slam ? 'DASH' : null, swipe: n.swipe, resist: n.slam || n.swipe ? null : [(n.shown + 1) % 6, (n.shown + 5) % 6] };
+}
+// the path your mouse just took, in your color
+function drawTrail(g) {
+  const t = songTime() + C.timing.inputOffset; g.lineCap = 'round';
+  for (let i = Math.max(1, trail.length - 40); i < trail.length; i++) {
+    const a = trail[i - 1], b = trail[i], age = (t - b.t) / 0.28; if (age > 1) continue;
+    g.globalAlpha = Math.max(0, 1 - age) * 0.6; g.strokeStyle = HEX[player.color]; g.lineWidth = 1 + 6 * (1 - age);
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+  }
+  g.globalAlpha = 1; g.lineCap = 'butt';
+}
+function drawGlyph(g, st) {
+  const G = game.glyph, R = C.glyph.nodeRadius, bNow = st / SPB, u = (bNow - G.b0) / G.step, col = HEX[player.color];
+  const fadeIn = clamp((bNow - G.born) / 0.75, 0, 1), N = 24 * (G.n - 1);
+  const stroke = (from, to, style, w, a) => { if (to <= from) return; g.globalAlpha = a * fadeIn; g.strokeStyle = style; g.lineWidth = w; g.beginPath();
+    for (let k = 0; k <= N; k++) { const q = glyphAt(G, from + (to - from) * k / N); k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); } g.stroke(); };
+  g.lineCap = g.lineJoin = 'round';
+  stroke(0, G.n - 1, '#05040a', 26, 0.55); stroke(0, G.n - 1, '#ffffff', 3, 0.45);
+  if (u > 0) stroke(0, Math.min(u, G.n - 1), col, 12, 0.9);
+  // before it starts, a ghost shows which way to go
+  if (u < 0) { const lead = G.b0 - G.born, k = clamp((bNow - G.born - 0.5) / (lead - 1), 0, 1) * (G.n - 1); if (k > 0 && k < G.n - 1) { stroke(Math.max(0, k - 0.6), k, col, 7, 0.7); const q = glyphAt(G, k); g.globalAlpha = 0.9; g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, 7, 0, Math.PI * 2); g.fill(); } }
+  const labels = new Map();
+  G.nodes.forEach((d, i) => { const q = glyphAt(G, i), key = Math.round(q.x / 6) + ',' + Math.round(q.y / 6); if (!labels.has(key)) labels.set(key, { q, list: [] }); labels.get(key).list.push(i); });
+  for (const { q, list } of labels.values()) {
+    const i = list.find(i => G.nodes[i].result === null) ?? list[list.length - 1], d = G.nodes[i], ahead = d.beat - bNow;   // shapes that cross themselves reuse corners
+    g.globalAlpha = fadeIn * (d.result === null ? 0.9 : 0.45);
+    g.beginPath(); g.arc(q.x, q.y, R * 0.42, 0, Math.PI * 2); g.fillStyle = d.result === false ? '#ff4060' : d.result ? TIER_COL[d.tier] : '#120e20'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke();
+    g.fillStyle = d.result === null ? '#fff' : '#000'; g.font = '900 16px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, q.x, q.y);
+    if (d.result === null && ahead < 1.6) ring(g, q.x, q.y, R * 0.42 + Math.max(0, ahead) * R * 1.1, col, 4, fadeIn * clamp(1.6 - ahead, 0, 1));
+  }
+  g.globalAlpha = 1;
+  const next = glyphAt(G, u);
+  if (u < 0) { g.fillStyle = '#fff'; g.font = 'italic 900 18px Segoe UI'; g.textAlign = 'center'; g.fillText(G.b0 - bNow > 3.02 ? 'START HERE' : String(Math.ceil(G.b0 - bNow)), next.x, next.y - R * 0.42 - 20); }
+  else if (u <= G.n - 1) {
+    const on = Math.hypot(mouse.x - next.x, mouse.y - next.y) <= C.glyph.followPx;
+    ring(g, next.x, next.y, 24, on ? '#7dffb0' : '#ff8a96', 5, 1);
+    if (!on) { g.setLineDash([6, 6]); g.globalAlpha = 0.6; g.strokeStyle = '#ff8a96'; g.lineWidth = 2; g.beginPath(); g.moveTo(mouse.x, mouse.y); g.lineTo(next.x, next.y); g.stroke(); g.setLineDash([]); }
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter'; g.globalAlpha = 1;
+}
+function drawCursor(g, st) {
+  const { x, y } = mouse, bNow = st / SPB, since = bNow - Math.floor(bNow);
+  const cue = nextCue(bNow), ahead = cue ? cue.beat - bNow : 99;
+  const hot = cue && ahead > -0.15 && ahead <= 1.02;
+  // approach ring closes onto the target ring exactly on the beat
+  const R = 13 + (1 - since) * 40;
+  ring(g, x, y, R, hot ? cue.col : '#ffffff', hot ? 3.5 : 1.5, 0.2 + since * 0.7);
+  const pulse = Math.exp(-since * 9);
+  ring(g, x, y, 13 + pulse * 4, '#ffffff', 2, 0.55 + pulse * 0.45);
+  if (pulse > 0.05) { g.globalAlpha = pulse * 0.35; g.fillStyle = hot ? cue.col : '#fff'; g.beginPath(); g.arc(x, y, 13, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+  // aim state
+  const aim = mouse.overGL && overEnemy();
+  g.strokeStyle = aim ? '#ff4060' : '#ffffff'; g.lineWidth = 2;
+  if (aim) { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); g.stroke(); }
+    g.fillStyle = '#ff4060'; g.font = '900 10px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(inReach() ? 'CLAW' : 'BREATH', x, y + 24); }
+  else { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 2, 0, Math.PI * 2); g.fill(); }
+  // what to do about the next hit
+  if (cue && ahead > -0.15 && ahead <= 2.05) {
+    g.font = '900 10px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (cue.label) { g.fillStyle = '#fff'; g.fillText(cue.label, x, y - 26); }
+    else if (cue.swipe) { const [dx, dy] = cue.swipe, k = 34 + (1 - since) * 22; for (let i = 0; i < 3; i++) { g.globalAlpha = 0.35 + i * 0.3; arrow(g, x + dx * (k + i * 26), y + dy * (k + i * 26), cue.swipe, 12, cue.col, '#000', 1); } g.globalAlpha = 1; }
+    else if (cue.resist) cue.resist.forEach((c, i) => { const px = x + (i ? 26 : -26), py = y - 22;
+      g.beginPath(); g.arc(px, py, 7, 0, Math.PI * 2); g.fillStyle = HEX[c]; g.fill(); g.strokeStyle = c === player.color ? '#fff' : '#0008'; g.lineWidth = c === player.color ? 2.5 : 1; g.stroke(); });
+    else if (cue.target != null) { g.beginPath(); g.arc(x, y - 24, 8, 0, Math.PI * 2); g.fillStyle = HEX[cue.target]; g.fill(); }
+  }
+  // judgement text rides with the cursor
+  if (cursorFb) {
+    const age = (performance.now() - cursorFb.at) / 1000;
+    if (age < 0.6) {
+      const tier = cursorFb.tier || 'off', a = 1 - age / 0.6;
+      g.globalAlpha = a; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillStyle = TIER_COL[tier]; g.font = 'italic 900 15px Segoe UI'; g.fillText(tier.toUpperCase(), x + 22, y + 14 - age * 30);
+      if (tier !== 'perfect') { g.font = '700 10px Segoe UI'; g.fillStyle = '#fff'; g.fillText(cursorFb.o < 0 ? 'EARLY' : 'LATE', x + 22, y + 28 - age * 30); }
+      g.globalAlpha = 1;
+    }
+  }
+}
+function drawRadial(g) {
+  const { x, y } = radial, r0 = C.controls.radialFlickPx - 6, r1 = r0 + 40;
+  const live = radial.pick < 0, dirIdx = live && Math.hypot(mouse.x - x, mouse.y - y) > 8 ? sliceAt(mouse.x - x, mouse.y - y) : -1;
+  const cue = nextCue(songTime() / SPB);
+  const fade = live ? 1 : Math.max(0, 1 - (performance.now() - radial.doneAt) / 250);
+  if (fade <= 0) return;
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 3, s = i === radial.pick, hover = i === dirIdx;
+    g.beginPath(); g.arc(x, y, s ? r1 + 8 : r1, a - Math.PI / 6 + 0.03, a + Math.PI / 6 - 0.03); g.arc(x, y, r0, a + Math.PI / 6 - 0.03, a - Math.PI / 6 + 0.03, true); g.closePath();
+    g.fillStyle = HEX[i]; g.globalAlpha = fade * (s ? 1 : hover ? 0.85 : live ? 0.5 : 0.2); g.fill();
+    const good = cue && (cue.resist ? cue.resist.includes(i) : cue.target === i);
+    if (good) { g.strokeStyle = '#7dffb0'; g.lineWidth = 3; g.stroke(); }
+    if (i === player.color && !s) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+    g.globalAlpha = fade; g.fillStyle = '#000'; g.font = '900 11px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(i + 1, x + Math.cos(a) * (r0 + r1) / 2, y + Math.sin(a) * (r0 + r1) / 2);
+  }
+  g.globalAlpha = fade * 0.6; ring(g, x, y, r0 - 2, '#fff', 1, fade * 0.6);
+  g.globalAlpha = 1;
+}
+function drawHitBar(g) {
+  const cx = laneX, y = innerHeight - 18 - LH - 16, W = 130, span = goodWindow() * 1.5, px = s => cx + clamp(s / span, -1, 1) * W;
+  const band = (w, col) => { g.fillStyle = col; g.fillRect(px(-w), y - 3, px(w) - px(-w), 6); };
+  g.fillStyle = 'rgba(8,6,18,.6)'; g.fillRect(cx - W - 6, y - 9, W * 2 + 12, 18);
+  band(goodWindow(), 'rgba(143,208,255,.35)'); band(C.judgement.greatWindow, 'rgba(125,255,176,.4)'); band(C.judgement.perfectWindow, 'rgba(255,227,106,.55)');
+  g.fillStyle = '#fff'; g.fillRect(cx - 1, y - 9, 2, 18);
+  const nowMs = performance.now();
+  for (const h of hitErrors) {
+    const age = (nowMs - h.at) / 1000; if (age > 6) continue;
+    g.globalAlpha = Math.max(0, 1 - age / 6); g.fillStyle = TIER_COL[h.tier || 'off']; g.fillRect(px(h.o) - 1.5, y - 8, 3, 16);
+  }
+  g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '700 9px Segoe UI'; g.textBaseline = 'middle';
+  g.textAlign = 'right'; g.fillText('EARLY', cx - W - 10, y); g.textAlign = 'left'; g.fillText('LATE', cx + W + 10, y);
+}
+function drawFx(st) {
+  const g = fctx; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
+  if (!playing()) return;
+  drawHitBar(g);
+  if (game.state === 'glyph' && game.glyph) drawGlyph(g, st);
+  drawTrail(g);
+  if (radial) drawRadial(g);
+  if (C.controls.cursorBeatRing && (mouse.overGL || radial || game.state === 'glyph')) drawCursor(g, st);
+}
+function updateHud(st) {
+  player.hpT += (player.hp - player.hpT) * 0.06; enemy.hpT += (enemy.hp - enemy.hpT) * 0.06;
+  setBar('pHp', player.hp / C.player.maxHealth); setBar('pHpT', player.hpT / C.player.maxHealth);
+  setBar('eHp', enemy.hp / rival.maxHealth); setBar('eHpT', enemy.hpT / rival.maxHealth);
+  setBar('pEn', player.energy / C.player.maxEnergy); setBar('eEn', enemy.energy / C.enemy.maxEnergy);
+  [...$('pSt').children].forEach((s, i) => s.firstChild.style.transform = `scaleX(${player.stains[i] / C.stains.threshold})`);
+  [...$('eSt').children].forEach((s, i) => s.firstChild.style.transform = `scaleX(${enemy.stains[i] / C.stains.threshold})`);
+  $('pInfo').innerHTML = `<span style="color:${HEX[player.color]}">${NAMES[player.color]}</span> · native ${NAMES[player.native]}${player.color === player.native ? ' +25%' : ''}`;
+  $('eInfo').innerHTML = `native ${NAMES[enemy.native]} · <span style="color:${HEX[enemy.color]}">${NAMES[enemy.color]}</span>`;
+  const ph = $('ePhase'); ph.textContent = PHASE_NAMES[enemy.phase - 1] + (st < enemy.staggerUntil ? ' · STAGGERED' : ''); ph.style.background = ['#4a3a8a', '#a0306a', '#d02040'][enemy.phase - 1];
+  $('comboNum').textContent = player.combo;
+  $('comboNum').style.color = player.combo >= 8 ? '#ffe36a' : player.combo >= 4 ? '#9cf' : '#fff';
+  $('comboLbl').textContent = `COMBO ×${comboMult().toFixed(1)}`;
+  setBar('burstFill', player.burst / C.combo.meterMax);
+  const ready = player.burst >= C.combo.meterMax && game.state === 'fight';
+  $('burstLbl').textContent = ready ? 'PRISMATIC BURST READY — CLICK HERE' : game.state === 'burst' ? 'PRISMATIC BURST' : '';
+  $('burstLbl').classList.toggle('ready', ready || game.state === 'burst');
+  drawLane(st); drawWheel(); drawFx(st);
+  $('flash').style.opacity = game.flash; game.flash *= 0.86;
+}
+
+// =====================================================================
+// MAIN LOOP
+// =====================================================================
+let lastT = performance.now();
+function frame(nowMs) {
+  requestAnimationFrame(frame);
+  const rdt = Math.min(0.05, (nowMs - lastT) / 1000); lastT = nowMs;
+  const st = actx ? songTime() : nowMs / 1000;
+  if (game.paused) { updateHud(st); composer.render(); return; }
+  if (actx) { const target = actx.outputLatency || actx.baseLatency || 0; lat += (target - lat) * 0.02; }   // follow headphone / speaker changes smoothly
+  if (actx) { const b = Math.floor(st / SPB); while (game.lastBeat < b) { game.lastBeat++; onBeat(game.lastBeat); } }
+  let dt = rdt;
+  if (game.hitPause > 0) { game.hitPause -= rdt; dt = rdt * 0.04; }
+  game.time += dt;
+  const t = game.time;
+
+  if (!menuState()) {
+    updatePlayer(dt);
+    updateEnemy(dt, st);
+    updateBreaths(dt);
+    if (game.state === 'fight') updateNotes(st);
+    if (game.state === 'burst') updateBurst(st, dt);
+    if (game.state === 'echo') updateEcho(st, dt);
+    if (game.state === 'glyph') updateGlyph(st, dt);
+  }
+  if (game.state === 'calib' && $('calPulse')) {
+    const ph = st / SPB - Math.floor(st / SPB), p = Math.exp(-ph * 7);
+    $('calPulse').style.transform = `scale(${0.6 + p * 0.6})`; $('calPulse').style.opacity = 0.35 + p * 0.65;
+  }
+  if (menuState()) { player.pos.set(Math.sin(t * 0.5) * 6, 2 + Math.sin(t) , -8); enemy.pos.set(-Math.sin(t * 0.5) * 6, 4, 8); player.yaw = Math.atan2(enemy.pos.x - player.pos.x, enemy.pos.z - player.pos.z); enemy.yaw = player.yaw + Math.PI; }
+
+  // enemy glow = telegraphed attack color
+  const tele = enemy.pending.find(n => n.telegraphed);
+  const glowCol = tele ? noteCol(tele) : eDragon.disp;
+  eDragon.auraMat.color.copy(glowCol);
+  eDragon.auraMat.opacity = tele ? 0.4 + 0.15 * Math.sin(t * 25) : 0.1;
+  eDragon.aura.scale.setScalar((tele ? 10 : 7) * enemy.d.scale);
+  if (tele) eDragon.light.intensity = 50; else eDragon.light.intensity = 20;
+  pDragon.auraMat.color.copy(pDragon.disp); pDragon.auraMat.opacity = player.iframe > 0 ? 0.35 : 0.1;
+
+  animDragon(player, dt, t, { lunge: player.lunge });
+  animDragon(enemy, dt, t * 0.9, { lunge: enemy.recoil, wobble: st < enemy.staggerUntil });
+  if (tele) eDragon.light.color.copy(glowCol);
+
+  // beat pulse
+  const bp = st / SPB, since = bp - Math.floor(bp), pulse = Math.exp(-since * 7);
+  const pb = bodyPos(player);
+  beatRing.position.copy(pb); beatRing.scale.setScalar(1 + pulse * 0.35); beatRing.material.opacity = 0.35 + pulse * 0.65;
+  beatRing.material.color.copy(pDragon.disp).lerp(new THREE.Color(1, 1, 1), 0.5).multiplyScalar(0.6 + pulse * 0.3);
+  metroRing.position.copy(pb); metroRing.scale.setScalar(1 + (1 - since) * 1.2); metroRing.material.opacity = since * 0.6;
+  beatRing.visible = metroRing.visible = !menuState();
+  hemi.intensity = 0.9 + pulse * 0.15 + (enemy.phase - 1) * 0.1;
+  floorMat.emissiveIntensity = 0.1 + pulse * 0.15;
+  floorMat.emissive.copy(new THREE.Color(1, 1, 1)).lerp(pDragon.disp, 0.25);
+  for (const pl of pillars) { pl.cr.rotation.y += dt * 0.8; pl.cm.emissiveIntensity = 0.4 + pulse * 0.5 * ((Math.floor(bp) % 6 === pl.i % 6) ? 1.6 : 0.6); }
+
+  // burst beam
+  if (game.beamT > 0) {
+    game.beamT -= rdt;
+    const a = bodyPos(player), b = bodyPos(enemy), mid = a.clone().add(b).multiplyScalar(0.5), len = a.distanceTo(b);
+    beam.visible = true; beam.position.copy(mid);
+    beam.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
+    const w = game.beamWidth * Math.min(1, game.beamT * 2.5);
+    beam.scale.set(w, len, w);
+    beam.material.color.setHSL((t * 2) % 1, 1, 0.6).multiplyScalar(1.1);
+    for (let i = 0; i < 6; i++) sparks.emit(a.clone().lerp(b, Math.random()), i, 2, { speed: 6, life: 0.4 });
+  } else beam.visible = false;
+
+  sparks.update(dt); glows.update(dt);
+  updateCamera(rdt, st);
+  if (actx) updateHud(st); else { drawWheel(); }
+  composer.render();
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
