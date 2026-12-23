@@ -66,6 +66,7 @@ window.CONFIG = {
     maxEnergy: 100,
     energyRegen: 8,
     preferredDistance: 13,
+    followHeight: 0.2,      // how much it rises when you climb (0 = not at all, 1 = fully)
     hoverHeight: [1.5, 6],  // min/max altitude it drifts between
   },
 
@@ -85,6 +86,15 @@ window.CONFIG = {
   },
 
   claw:   { damage: 8, range: 6.5, cooldown: 0.28 },
+  // click the sky to fly above the rival, then click the rival to dive onto it from any range
+  swoop: {
+    damage: 13,             // a claw is 8 and a breath 5, but climbing costs you a beat
+    minHeight: 2.5,         // how far above the rival you must be
+    maxAbove: 8,            // how far above it you can climb
+    hoverBeats: 4,          // beats you stay up before drifting back to its height
+    duration: 0.15,         // seconds from click to impact
+    cooldown: 0.4,
+  },
   breath: { damage: 5, speed: 48, cooldown: 0.42, hitRadius: 3.0, lifetime: 1.4 },
 
   onBeatBonus: 1.5,         // attack damage multiplier when on beat
@@ -280,14 +290,12 @@ window.CONFIG = {
   },
 
   controls: {
-    smartShift: true,       // R / middle click: auto-pick the nearest resisting color (timing is still on you)
+    smartShift: true,       // middle click or the wheel's center: auto-pick the nearest resisting color (timing is still on you)
     wheelCooldownMs: 90,    // stops one wheel flick from skipping several colors
     wheelScale: 1.6,        // size of the clickable color wheel (shrinks to fit small windows)
-    autoAltitude: true,     // you rise/fall with the enemy unless Space / C is held
-    altitudeOffset: 0,      // height relative to the enemy when auto-flying
     radialFlickPx: 30,      // right-drag this far from where you pressed to shift toward that color
     radialTapMs: 260,       // right click released faster than this (no flick) = dash
-    aimAssistPx: 70,        // left clicks this close to the enemy on screen count as attacks
+    aimAssistPx: 80,        // left clicks this close to the enemy on screen count as attacks
     cursorBeatRing: true,   // ring around the cursor that closes on every beat
   },
 

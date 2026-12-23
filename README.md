@@ -12,7 +12,23 @@ A mouse-only rhythm and color duel in the browser, built with Three.js. Every so
 | Glyph | Trace the shape with the mouse, one corner per beat |
 | Echo | The rival sings colors for a bar, then you flick them back |
 
-Left-click the rival on the beat to attack, or the floor to move. Opposite colors hit twice as hard, both ways.
+Opposite colors hit twice as hard, both ways.
+
+## Controls
+
+Everything is on the mouse. The game doesn't read the keyboard at all.
+
+| Mouse | What it does |
+|---|---|
+| Left-click the rival | Attack, on the beat: claw up close, breath from range |
+| Left-click the floor | Move there (hold to steer) |
+| Left-click the sky | Fly above the rival, then click it to swoop |
+| Left-click your dragon | Prismatic Burst, when it glows |
+| Right-drag | Shift toward that color (or click the big wheel) |
+| Right tap | Dash toward the cursor |
+| Just move | Swipe along arrows, trace glyphs |
+
+Optional: scroll steps your color, and middle click picks a safe one.
 
 Six rivals, each with their own song (104 to 140 BPM) and specialty. Beating one unlocks the next, and lets you fight in its color.
 

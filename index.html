@@ -51,9 +51,9 @@
   @keyframes blink{50%{opacity:.35}}
   .hidden{display:none!important}
   #fx{position:fixed;inset:0;pointer-events:none}
-  .cbtn{position:absolute;bottom:18px;left:16px;width:32px;height:32px;border-radius:50%;background:#0009;border:1px solid #fff6;text-align:center;line-height:32px;font-size:14px;font-weight:900;pointer-events:auto;cursor:pointer}
+  .cbtn{position:absolute;bottom:18px;left:16px;width:42px;height:42px;border-radius:50%;background:#0009;border:1px solid #fff6;text-align:center;line-height:42px;font-size:16px;font-weight:900;pointer-events:auto;cursor:pointer}
   .cbtn:hover{background:#fff3}
-  #pauseBtn{bottom:58px}
+  #pauseBtn{bottom:70px}
   #overlay{cursor:default;background:radial-gradient(#05040ac0,#05040af2);overflow:auto;justify-content:safe center;padding:12px 0;box-sizing:border-box}
   #overlay p{margin:8px 0}
   #overlay .sm{font-size:13px;opacity:.7}
@@ -82,7 +82,6 @@
   .btn small{opacity:.65;letter-spacing:1px;margin-left:6px}
   #overlay .btn.go{margin:0;border-color:#ffe330;font-size:inherit;letter-spacing:3px;animation:none;color:#ffe330}
   body:has(#overlay:not(.hidden)) #hud{opacity:.06}
-  .hint{margin-top:10px;font-size:12px;opacity:.5}
   .grade{font-size:96px;font-weight:900;font-style:italic;line-height:1;margin:8px 0}
   .stats{border-collapse:collapse;font-size:14px;margin:6px auto}
   .stats td{padding:2px 14px}
@@ -127,12 +126,13 @@
   <div class="cbtn" id="pauseBtn" title="Pause"><span style="letter-spacing:2px;margin-left:2px">II</span></div>
   <div class="cbtn" id="helpBtn" title="Show / hide controls">?</div>
   <div id="help" class="hidden">
-    <b>Left-click the rival</b> on the beat to attack · <b>click / hold floor</b> to move<br>
-    <b>Diamond</b> right-drag toward a color to shift (scroll steps, middle click picks one for you)<br>
-    <b>Triangle</b> right tap to dash · <b>Arrow</b> swipe the mouse that way, no button<br>
-    <b>Glyph</b> trace the shape, one corner per beat · <b>Echo</b> flick back the colors it sang<br>
-    <b>Rainbow bar</b> click it when full · <b>II / Esc</b> pause · <b>? / H</b> this panel<br>
-    <span style="opacity:.6">Keys also work: WASD Space C Shift J K Q E R 1–6 F</span>
+    <b>LEFT CLICK</b> does what the cursor says<br>
+    &nbsp; <b>Rival</b> attack, on the beat · <b>Floor</b> move (hold to steer)<br>
+    &nbsp; <b>Sky</b> fly above it, then <b>click the rival to swoop</b><br>
+    &nbsp; <b>Your dragon</b> Prismatic Burst, when it glows<br>
+    <b>RIGHT DRAG</b> toward a color to shift (or click the big wheel) · <b>RIGHT TAP</b> dash to the cursor<br>
+    <b>JUST MOVE</b> swipe along arrows · trace glyphs, one corner per beat<br>
+    <span style="opacity:.6">Optional: scroll steps your color, middle click picks a safe one</span>
   </div>
 </div>
 <canvas id="fx"></canvas>
@@ -501,7 +501,7 @@ function clearStainMeshes(d) { for (const m of d.stainMeshes) d.stainsG.remove(m
 // =====================================================================
 // GAME STATE
 // =====================================================================
-const newStats = () => ({ perfect: 0, great: 0, good: 0, off: 0, parries: 0, dodges: 0, perfectDodges: 0, swipes: 0, echoes: 0, glyphs: 0, maxCombo: 0, dmgTaken: 0, offsets: [] });
+const newStats = () => ({ perfect: 0, great: 0, good: 0, off: 0, parries: 0, dodges: 0, perfectDodges: 0, swoops: 0, swipes: 0, echoes: 0, glyphs: 0, maxCombo: 0, dmgTaken: 0, offsets: [] });
 const game = { state: 'title', fightStartBeat: 0, lastBeat: -1, hitPause: 0, shake: 0, flash: 0, burst: null, time: 0, beamT: 0, stats: newStats(), paused: false, echo: null, glyph: null, fightId: 0 };
 const WHITE = new THREE.Color(1, 1, 1);
 const pDragon = makeDragon(save.native, 1, '#ffffff');
@@ -510,7 +510,7 @@ let player, enemy;
 function resetEntities() {
   player = { color: save.native, native: save.native, hp: C.player.maxHealth, hpT: C.player.maxHealth, energy: C.player.maxEnergy,
     pos: new V3(0, 0, -13), vel: new V3(), yaw: 0, stains: [0, 0, 0, 0, 0, 0], lastShiftTime: -99, dashT: 0, dashCd: 0, dashDir: new V3(),
-    iframe: 0, clawCd: 0, breathCd: 0, combo: 0, burst: 0, lunge: 0, hurt: 0, lastDashTime: -99, d: pDragon };
+    iframe: 0, clawCd: 0, breathCd: 0, combo: 0, burst: 0, lunge: 0, hurt: 0, lastDashTime: -99, climb: 0, climbUntil: 0, swoop: null, d: pDragon };
   const nat = rival.phases[0].native ?? rival.color;
   enemy = { color: nat, native: nat, hp: rival.maxHealth, hpT: rival.maxHealth, duelCd: 4, pity: 0, energy: C.enemy.maxEnergy,
     pos: new V3(0, 3, 13), vel: new V3(), yaw: Math.PI, stains: [0, 0, 0, 0, 0, 0], pending: [], restBeats: 2, staggerUntil: -99,
@@ -560,7 +560,7 @@ const hitPause = s => game.hitPause = Math.max(game.hitPause, s);
 // =====================================================================
 // how long the browser sat on the current input event before we saw it; subtracted from every judgement
 let evLag = 0;
-for (const type of ['mousedown', 'mouseup', 'mousemove', 'wheel', 'keydown'])
+for (const type of ['mousedown', 'mouseup', 'mousemove', 'wheel'])
   addEventListener(type, e => { evLag = clamp((performance.now() - e.timeStamp) / 1000, 0, 0.1); }, { capture: true, passive: true });
 const inputTime = () => songTime() - evLag + C.timing.inputOffset;
 const beatOffset = t => { const b = t / SPB; return (b - Math.round(b)) * SPB; };
@@ -573,6 +573,7 @@ function nearestTarget(t) {
 }
 const isOnBeat = t => Math.abs(t - nearestTarget(t)) <= goodWindow();
 const inCombat = () => game.state === 'fight';
+const canHit = () => ['fight', 'echo', 'glyph'].includes(game.state);   // attacks already on their way still land if a duel starts
 // timing tiers: 'perfect' | 'great' | 'good' | null (off beat)
 const TIER_COL = { perfect: '#ffe36a', great: '#7dffb0', good: '#8fd0ff', off: '#ff6a7a' };
 const hitErrors = [];       // recent offsets for the timing bar
@@ -641,13 +642,27 @@ function playerBreath() {
   breaths.push({ mesh, pos: start, vel: dir.multiplyScalar(C.breath.speed), color: player.color, onBeat, life: C.breath.lifetime });
   sparks.emit(start, player.color, 30, { speed: 12, dir: dir.clone(), spread: 0.5, life: 0.35 });
 }
-function playerDash(mouseDir, pressT) {
+// from above: dive onto the rival from any range. The hit lands when you do
+function playerSwoop() {
+  if (!inCombat() || player.clawCd > 0 || player.swoop) return;
+  const tier = judgeAttack(inputTime(), 2);
+  player.clawCd = C.swoop.cooldown; player.climb = 0; player.moveTarget = null; moveMark.visible = false;
+  player.swoop = { t: 0, tier, from: player.pos.clone() }; game.stats.swoops++;
+  SFX.dash(tier); SFX.claw();
+}
+function updateSwoop(dt) {
+  const p = player, s = p.swoop, k = Math.min(1, (s.t += dt) / C.swoop.duration), goal = enemy.pos.clone().addScaledVector(fwdToEnemy(), -4.6);
+  p.pos.lerpVectors(s.from, goal, k * k); p.vel.set(0, 0, 0); p.lunge = 1;
+  const bp = bodyPos(p); sparks.emit(bp, p.color, 14, { speed: 3, life: 0.5, jitter: 0.9 }); glows.emit(bp, p.color, 2, { speed: 0.5, life: 0.4 });
+  if (k < 1) return;
+  p.swoop = null; if (canHit()) { shake(0.7); hitEnemy(C.swoop.damage, p.color, s.tier, bodyPos(enemy)); }
+}
+function playerDash(toward, pressT) {
   if (!(game.state === 'fight' || game.state === 'countin') || player.dashCd > 0) return;
   const t = pressT ?? inputTime(), onBeat = judge(t);
   player.lastDashTime = t;
   if (onBeat) SFX.note(onBeat, 2, beatWhen(t));
-  const dir = mouseDir || moveInput(); if (dir.lengthSq() < 0.01) { const f = fwdToEnemy(); dir.set(f.z, 0, -f.x).multiplyScalar(-1); }
-  player.dashDir.copy(dir.normalize()); player.dashT = C.dash.duration; player.dashCd = C.dash.cooldown;
+  player.dashDir.copy(toward); player.dashT = C.dash.duration; player.dashCd = C.dash.cooldown;
   player.iframe = onBeat ? C.dash.onBeatIframes : C.dash.iframes;
   SFX.dash(onBeat);
   if (onBeat) pop('ON-BEAT DASH', '#cff', 18);
@@ -1080,26 +1095,7 @@ function fireBlast() {
 // =====================================================================
 // INPUT
 // =====================================================================
-const keys = {};
-addEventListener('keydown', e => {
-  if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
-  if (e.repeat) { keys[e.code] = true; return; }
-  keys[e.code] = true;
-  const menuUp = !$('overlay').classList.contains('hidden');
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (game.state === 'calib') endCalib(false); else togglePause(); return; }
-  if (e.code === 'Enter' && menuUp && game.state !== 'calib') { menuAct(game.paused ? 'resume' : game.state === 'won' ? 'next' : 'fight'); return; }
-  if (game.paused) return;
-  if (game.state === 'calib') { if (e.code === 'Space' || e.code === 'Enter') calibTap(); return; }
-  if (e.code === 'KeyH') $('help').classList.toggle('hidden');
-  if (e.code === 'KeyJ') playerClaw();
-  if (e.code === 'KeyK') playerBreath();
-  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') playerDash();
-  if (e.code === 'KeyQ') playerShift((player.color + 5) % 6);
-  if (e.code === 'KeyE') playerShift((player.color + 1) % 6);
-  if (/^Digit[1-6]$/.test(e.code)) playerShift(+e.code.slice(5) - 1);
-  if (e.code === 'KeyF') startBurst();
-  if (e.code === 'KeyR') smartShift();
-});
+// Mouse only. There are deliberately no keyboard listeners anywhere in the game.
 let lastWheel = 0;
 addEventListener('wheel', e => {
   if (game.paused) return;
@@ -1117,12 +1113,11 @@ function smartShift() {
   }
   playerShift(target);
 }
-addEventListener('keyup', e => keys[e.code] = false);
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('blur', () => { lmbHeld = skyHeld = false; radial = null; });
 addEventListener('contextmenu', e => e.preventDefault());
-// ---- mouse play: click the enemy to attack, click/hold the floor to move, right click to dash ----
+// left click: rival = attack, floor = move, sky = climb, yourself = burst. right: tap = dash, drag = shift
 const ray = new THREE.Raycaster(), mouseNDC = new THREE.Vector2(), groundPlane = new THREE.Plane(new V3(0, 1, 0), 0);
-let lmbHeld = false, radial = null;
+let lmbHeld = false, skyHeld = false, radial = null;
 const mouse = { x: -999, y: -999, overGL: false };
 const trail = [];          // recent mouse path {x, y, t}: t is on the song clock, for swipes and glyphs
 function trackMouse(x, y) {
@@ -1135,11 +1130,33 @@ function trackMouse(x, y) {
   if (along >= C.swipe.distancePx && along >= C.swipe.accuracy * Math.hypot(dx, dy)) { n.swiped = judge(t) || 'good'; }
 }
 function setMouse(e) { if (e) { mouse.x = e.clientX; mouse.y = e.clientY; } mouseNDC.set(mouse.x / innerWidth * 2 - 1, -(mouse.y / innerHeight) * 2 + 1); ray.setFromCamera(mouseNDC, camera); }
-function enemyScreen() { const v = bodyPos(enemy).project(camera); return v.z > 1 ? null : { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; }
+const enemyScreen = () => onScreen(enemy);
+function onScreen(ent) { const v = bodyPos(ent).project(camera); return v.z > 1 ? null : { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; }
 // generous targeting: the mesh itself, or anywhere near its body on screen
 function overEnemy() {
-  if (ray.intersectObject(eDragon.G, true).length > 0) return true;
+  if (ray.intersectObject(eDragon.R, true).length > 0) return true;   // R = the body only, not its glow
   const s = enemyScreen(); return !!s && Math.hypot(mouse.x - s.x, mouse.y - s.y) < C.controls.aimAssistPx;
+}
+const burstReady = () => inCombat() && player.burst >= C.combo.meterMax;
+function overSelf() {
+  if (ray.intersectObject(pDragon.R, true).length > 0) return true;
+  const s = onScreen(player); return !!s && Math.hypot(mouse.x - s.x, mouse.y - s.y) < C.controls.aimAssistPx * 0.6;
+}
+// 'rival' attacks, 'self' fires a ready burst, 'sky' climbs, 'floor' moves
+function hover() {
+  if (overEnemy()) return 'rival';
+  if (burstReady() && overSelf()) return 'self';
+  const p = floorPoint(); return !p || Math.hypot(p.x, p.z) > ARENA_R + 6 ? 'sky' : 'floor';
+}
+const aboveRival = () => player.pos.y - enemy.pos.y >= C.swoop.minHeight;
+const attackName = () => aboveRival() ? 'SWOOP' : inReach() ? 'CLAW' : 'BREATH';
+// fly above the rival: at least high enough to swoop, higher if you point higher
+const vPlane = new THREE.Plane();
+function climb() {
+  const hit = new V3(); vPlane.setFromNormalAndCoplanarPoint(fwdToEnemy(), enemy.pos);
+  const point = ray.ray.intersectPlane(vPlane, hit) ? hit.y - bodyPos(enemy).y : 0;
+  player.climb = clamp(point, C.swoop.minHeight + 1, C.swoop.maxAbove); player.climbUntil = songTime() + C.swoop.hoverBeats * SPB;
+  player.moveTarget = null; moveMark.visible = false;
 }
 const inReach = () => bodyPos(player).distanceTo(bodyPos(enemy)) <= C.claw.range + (enemy.d.scale - 1) * 2;
 // which color slice a screen direction points at (0 = top, clockwise, same layout as the wheel)
@@ -1153,8 +1170,11 @@ $('gl').addEventListener('mousedown', e => {
   if (!playing()) return;
   setMouse(e);
   if (e.button === 0) {
-    if (overEnemy()) inReach() ? playerClaw() : playerBreath();
-    else { lmbHeld = true; setMoveTarget(floorPoint()); }
+    const at = hover();
+    if (at === 'rival') aboveRival() ? playerSwoop() : inReach() ? playerClaw() : playerBreath();
+    else if (at === 'self') startBurst();
+    else if (at === 'sky') { skyHeld = true; climb(); }
+    else { lmbHeld = true; player.climb = 0; setMoveTarget(floorPoint()); }
   } else if (e.button === 2) {
     // open the flick ring: drag out toward a color to shift, or tap to dash
     radial = { x: e.clientX, y: e.clientY, at: performance.now(), pressT: inputTime(), pick: -1, doneAt: 0 };
@@ -1162,12 +1182,13 @@ $('gl').addEventListener('mousedown', e => {
 });
 function dashTowardCursor(pressT) {
   setMouse();
-  const fp = floorPoint();
-  const dir = fp ? fp.sub(player.pos).setY(0) : new V3();
-  playerDash(dir.lengthSq() > 0.5 ? dir.normalize() : null, pressT);
+  const fp = floorPoint(), dir = fp ? fp.sub(player.pos).setY(0) : new V3();
+  // pointing at the sky or yourself: dash to whichever side of your dragon the cursor is on
+  if (!fp || dir.lengthSq() < 0.5) { const f = fwdToEnemy(), s = onScreen(player); dir.set(-f.z, 0, f.x).multiplyScalar(s && mouse.x < s.x ? -1 : 1); }
+  playerDash(dir.normalize(), pressT);
 }
 addEventListener('mouseup', e => {
-  if (e.button === 0) lmbHeld = false;
+  if (e.button === 0) lmbHeld = skyHeld = false;
   if (e.button === 2 && radial) {
     if (radial.pick < 0 && performance.now() - radial.at < C.controls.radialTapMs && playing()) dashTowardCursor(radial.pressT);
     radial = null;
@@ -1177,8 +1198,9 @@ addEventListener('mousemove', e => {
   mouse.overGL = e.target === $('gl');
   setMouse(e); if (!game.paused) trackMouse(e.clientX, e.clientY);
   if (!playing()) { $('gl').style.cursor = 'default'; return; }
-  $('gl').style.cursor = C.controls.cursorBeatRing ? 'none' : (overEnemy() ? 'crosshair' : 'pointer');
+  $('gl').style.cursor = C.controls.cursorBeatRing ? 'none' : (hover() === 'rival' ? 'crosshair' : 'pointer');
   if (lmbHeld) setMoveTarget(floorPoint());
+  if (skyHeld) climb();
   if (radial && radial.pick < 0) {
     const dx = e.clientX - radial.x, dy = e.clientY - radial.y;
     if (Math.hypot(dx, dy) >= C.controls.radialFlickPx) { radial.pick = sliceAt(dx, dy); radial.doneAt = performance.now(); playerShift(radial.pick); }
@@ -1214,20 +1236,13 @@ function menuAct(a) {
 }
 
 function fwdToEnemy() { const f = new V3().subVectors(enemy.pos, player.pos); f.y = 0; if (f.lengthSq() < 1e-4) f.set(0, 0, 1); return f.normalize(); }
-function moveInput() {
-  const f = fwdToEnemy(), r = new V3(-f.z, 0, f.x);
-  const ix = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), iz = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
-  const v = f.multiplyScalar(iz).addScaledVector(r, ix);
-  return v.lengthSq() > 0 ? v.normalize() : v;
-}
-
 // =====================================================================
 // FLOW
 // =====================================================================
 function clearField() {
   for (const b of breaths) scene.remove(b.mesh); breaths.length = 0;
   clearOrbits(); if (enemy) clearPending();
-  game.burst = game.echo = game.glyph = null; game.beamT = 0; moveMark.visible = false; lmbHeld = false; radial = null;
+  game.burst = game.echo = game.glyph = null; game.beamT = 0; moveMark.visible = false; lmbHeld = skyHeld = false; radial = null;
 }
 function chooseRival(i) { sel = i; rival = C.rivals[i]; clearField(); resetEntities(); dressRival(); }
 function showLadder() { game.state = 'title'; game.paused = false; chooseRival(sel); actx.resume(); startSong(rival.song); showTitle(); }
@@ -1244,14 +1259,13 @@ let resumeTimers = [];
 function togglePause() {
   if (game.paused) { if ($('overlay').classList.contains('hidden')) stopResume(); else resumeFight(); return; }
   if (!playing()) return;
-  game.paused = true; radial = null; lmbHeld = false; for (const k in keys) keys[k] = false;
+  game.paused = true; radial = null; lmbHeld = skyHeld = false;
   actx.suspend(); showPause();
 }
 function showPause() {
   const o = $('overlay'); o.classList.remove('hidden');
   o.innerHTML = `<h1>PAUSED</h1><p>${rival.name} · ${rival.song.bpm} BPM</p>
-  <div class="btns"><div class="btn go" data-act="resume">RESUME</div><div class="btn" data-act="fight">RESTART</div><div class="btn" data-act="menu">LADDER</div></div>
-  <div class="hint">Enter or Esc to resume</div>`;
+  <div class="btns"><div class="btn go" data-act="resume">RESUME</div><div class="btn" data-act="fight">RESTART</div><div class="btn" data-act="menu">LADDER</div></div>`;
 }
 function stopResume() { resumeTimers.forEach(clearTimeout); resumeTimers = []; showPause(); }
 // count 3, 2, 1 in tempo, timed so the song picks up exactly where the count leaves off
@@ -1289,7 +1303,7 @@ function showTitle(note = '') {
     <div><svg viewBox="-12 -12 24 24"><path d="M0-9 9 7H-9z" fill="none" stroke="${HEX[5]}" stroke-width="2.5"/></svg><b>Glyph</b><b>Trace it</b> with the mouse, one corner per beat</div>
     <div><svg viewBox="-12 -12 24 24"><circle cx="-6" r="4" fill="${HEX[0]}"/><circle cx="6" r="4" fill="${HEX[2]}"/></svg><b>Echo</b>It sings colors, you <b>flick them back</b></div>
   </div>
-  <p class="sm">Left-click the rival on the beat to attack, or the floor to move. Opposite colors hit twice as hard, both ways.</p>
+  <p class="sm"><b>Left-click</b> the rival on the beat to attack, the floor to move, or the sky to fly up and then swoop. Opposite colors hit twice as hard, both ways.<br>Everything is on the mouse. No keyboard needed.</p>
   ${ladderHTML()}${nativeHTML()}
   ${note ? `<p style="color:#7dffb0">${note}</p>` : ''}
   <div class="btns"><div class="btn go" data-act="fight">FIGHT ${rival.name.toUpperCase()}</div>${calibBtn()}</div>`;
@@ -1312,7 +1326,7 @@ function statsHTML(won) {
     ${row('Max combo', s.maxCombo)}
     ${row('Chroma parries', s.parries, '#ffe36a')}
     ${row('Dodges (perfect)', `${s.dodges} (${s.perfectDodges})`)}
-    ${row('Swipes · echoes · glyphs', `${s.swipes} · ${s.echoes} · ${s.glyphs}`)}
+    ${row('Swoops · swipes · echoes · glyphs', `${s.swoops} · ${s.swipes} · ${s.echoes} · ${s.glyphs}`)}
     ${row('Damage taken', Math.round(s.dmgTaken), '#ff6a7a')}
   </table>${tip}`;
 }
@@ -1324,7 +1338,7 @@ function endScreen(title, sub, won) {
 }
 function later(ms, f) { const id = game.fightId; setTimeout(() => { if (game.fightId === id && (game.state === 'won' || game.state === 'lost')) f(); }, ms); }
 function win() {
-  game.state = 'won'; clearPending(); SFX.blast(6); flash('#ffffff', 1); shake(2);
+  game.state = 'won'; clearPending(); clearOrbits(); game.echo = game.glyph = null; SFX.blast(6); flash('#ffffff', 1); shake(2);
   for (let i = 0; i < 6; i++) sparks.emit(bodyPos(enemy), i, 150, { speed: 35, life: 1.5, grav: 5 });
   const first = !save.beaten.includes(sel), { grade } = gradeOf(true), order = 'SABCD', old = save.best[sel];
   if (first) save.beaten.push(sel);
@@ -1386,9 +1400,7 @@ const tmp = new V3(), tmp2 = new V3();
 function angleLerp(a, b, t) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
 function updatePlayer(dt) {
   const p = player, cp = C.player, canMove = ['fight', 'countin', 'echo', 'glyph'].includes(game.state);
-  const kb = moveInput();
-  if (kb.lengthSq() > 0) { p.moveTarget = null; moveMark.visible = false; }
-  let wish = kb.multiplyScalar(cp.moveSpeed);
+  let wish = new V3();
   if (p.moveTarget) {
     const to = new V3().subVectors(p.moveTarget, p.pos).setY(0), d = to.length();
     if (d < 0.8 && !lmbHeld) { p.moveTarget = null; moveMark.visible = false; }
@@ -1403,10 +1415,12 @@ function updatePlayer(dt) {
     sparks.emit(bp, p.color, 8, { speed: 2, life: 0.45, jitter: 0.8 }); glows.emit(bp, p.color, 1, { speed: 0.5, life: 0.35 });
     if (p.dashT <= 0) { p.vel.x *= 0.3; p.vel.z *= 0.3; }
   }
-  if (canMove && keys.Space) p.vel.y = cp.flyUpSpeed;
-  else if (canMove && keys.KeyC) p.vel.y = -cp.diveSpeed;
-  else if (C.controls.autoAltitude && canMove) p.vel.y = clamp((enemy.pos.y + C.controls.altitudeOffset - p.pos.y) * 2.5, -cp.diveSpeed, cp.flyUpSpeed);
+  // you match the rival's height by yourself. Clicking the sky takes you above it for a few beats
+  if (skyHeld) p.climbUntil = songTime() + C.swoop.hoverBeats * SPB;
+  if (p.climb && songTime() > p.climbUntil) p.climb = 0;
+  if (canMove) p.vel.y = clamp((enemy.pos.y + p.climb - p.pos.y) * (p.climb ? 6 : 2.5), -cp.diveSpeed, cp.flyUpSpeed);
   else p.vel.y -= cp.gravity * dt * (p.pos.y > 0 ? 1 : 0);
+  if (p.swoop) updateSwoop(dt);
   p.pos.addScaledVector(p.vel, dt);
   if (p.pos.y <= 0) { p.pos.y = 0; if (p.vel.y < 0) p.vel.y = 0; }
   if (p.pos.y >= cp.maxHeight) { p.pos.y = cp.maxHeight; if (p.vel.y > 0) p.vel.y = 0; }
@@ -1434,7 +1448,7 @@ function updateEnemy(dt, st) {
     const k = 1 - Math.exp(-dt * 3);
     e.vel.x += (want.x - e.vel.x) * k; e.vel.z += (want.z - e.vel.z) * k;
     const [lo, hi] = C.enemy.hoverHeight;
-    const targetAlt = clamp(lo + (hi - lo) * (0.5 + 0.5 * Math.sin(st * 0.7)) + player.pos.y * 0.5, 0, C.player.maxHeight);
+    const targetAlt = clamp(lo + (hi - lo) * (0.5 + 0.5 * Math.sin(st * 0.7)) + player.pos.y * C.enemy.followHeight, 0, C.player.maxHeight);
     e.pos.y += (targetAlt - e.pos.y) * (1 - Math.exp(-dt * 2));
   } else { e.vel.multiplyScalar(Math.exp(-dt * 4)); }
   e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
@@ -1452,7 +1466,7 @@ function updateBreaths(dt) {
     b.pos.addScaledVector(b.vel, dt); b.life -= dt; b.mesh.position.copy(b.pos);
     sparks.emit(b.pos, b.color, 4, { speed: 2, life: 0.3, jitter: 0.3 });
     let hit = b.pos.distanceTo(ep) < C.breath.hitRadius * enemy.d.scale;
-    if (hit && inCombat()) hitEnemy(C.breath.damage, b.color, b.onBeat, b.pos.clone());
+    if (hit && canHit()) hitEnemy(C.breath.damage, b.color, b.onBeat, b.pos.clone());
     if (hit || b.life <= 0) { scene.remove(b.mesh); b.mesh.material.dispose(); breaths.splice(i, 1); }
   }
 }
@@ -1538,7 +1552,7 @@ function drawLane(st) {
       const x = hitX + (s.beat - bNow) * ppb; if (x < -30 || x > LW + 30) continue;
       g.beginPath(); g.arc(x, cy, 20, 0, Math.PI * 2); g.fillStyle = HEX[s.color]; g.globalAlpha = s.result === false ? 0.25 : 1; g.fill();
       g.globalAlpha = 1; g.strokeStyle = s.result ? '#fff' : 'rgba(255,255,255,.6)'; g.lineWidth = s.result ? 5 : 2; g.stroke();
-      g.fillStyle = '#000'; g.font = '900 15px Segoe UI'; g.fillText(String(s.color + 1), x, cy);
+      g.fillStyle = '#000'; g.font = '900 15px Segoe UI'; g.fillText(NAMES[s.color][0], x, cy);
     }
     g.fillStyle = '#fff'; g.font = '800 12px Segoe UI'; g.textAlign = 'left'; g.fillText('PRISMATIC BURST: right-drag flick to each color on its beat', 8, 9);
     return;
@@ -1575,7 +1589,7 @@ function drawLane(st) {
     const r1 = (first.shown + 1) % 6, r2 = (first.shown + 5) % 6;
     g.fillStyle = '#fff'; g.fillText(`INCOMING ${NAMES[first.shown].toUpperCase()} — RESIST WITH`, 8, 9);
     const w = g.measureText(`INCOMING ${NAMES[first.shown].toUpperCase()} — RESIST WITH `).width + 8;
-    [r1, r2].forEach((c, i) => { g.fillStyle = HEX[c]; g.fillRect(w + i * 92, 2, 86, 14); g.fillStyle = '#000'; g.fillText(`${c + 1} ${NAMES[c]}`, w + i * 92 + 5, 9.5); });
+    [r1, r2].forEach((c, i) => { g.fillStyle = HEX[c]; g.fillRect(w + i * 92, 2, 86, 14); g.fillStyle = '#000'; g.fillText(NAMES[c].toUpperCase(), w + i * 92 + 5, 9.5); });
   } else { g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText('BEAT LANE — attacks scroll in and hit at the ring', 8, 9); }
 }
 const dirName = d => d[0] > 0 ? 'RIGHT' : d[0] < 0 ? 'LEFT' : d[1] > 0 ? 'DOWN' : 'UP';
@@ -1597,7 +1611,7 @@ function drawEchoLane(g, bNow, hitX, ppb, cy) {
     if (ax > -30 && ax < LW + 30) {
       const show = !E.hidden || n.result !== null;
       g.beginPath(); g.arc(ax, cy, 20, 0, Math.PI * 2); g.fillStyle = show ? HEX[n.c] : '#1a1626'; g.globalAlpha = n.result === false ? 0.25 : 1; g.fill(); g.globalAlpha = 1;
-      g.strokeStyle = '#fff'; g.lineWidth = n.result ? 5 : 2; g.stroke(); g.fillStyle = show ? '#000' : '#fff'; g.font = '900 15px Segoe UI'; g.fillText(show ? n.c + 1 : '?', ax, cy);
+      g.strokeStyle = '#fff'; g.lineWidth = n.result ? 5 : 2; g.stroke(); g.fillStyle = show ? '#000' : '#fff'; g.font = '900 15px Segoe UI'; g.fillText(show ? NAMES[n.c][0] : '?', ax, cy);
     }
   }
   g.fillStyle = '#fff'; g.font = '800 12px Segoe UI'; g.textAlign = 'left';
@@ -1625,7 +1639,7 @@ function drawWheel() {
   };
   marker(ea, false, 'FOE', '#200');
   marker(pa, true, 'YOU', '#fff');
-  for (let i = 0; i < 6; i++) { const a = ang(i); g.fillStyle = '#000'; g.font = '900 12px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, cx + Math.cos(a) * (R + r) / 2, cy + Math.sin(a) * (R + r) / 2); }
+  for (let i = 0; i < 6; i++) { const a = ang(i); g.fillStyle = '#000'; g.font = '900 12px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(NAMES[i][0], cx + Math.cos(a) * (R + r) / 2, cy + Math.sin(a) * (R + r) / 2); }
   const m = mult(player.color, enemy.color);
   const myDmg = m * (player.color === player.native ? C.nativeBonus : 1);
   const theirMult = mult(enemy.color, player.color) * (enemy.color === enemy.native ? C.nativeBonus : 1);
@@ -1707,12 +1721,14 @@ function drawCursor(g, st) {
   const pulse = Math.exp(-since * 9);
   ring(g, x, y, 13 + pulse * 4, '#ffffff', 2, 0.55 + pulse * 0.45);
   if (pulse > 0.05) { g.globalAlpha = pulse * 0.35; g.fillStyle = hot ? cue.col : '#fff'; g.beginPath(); g.arc(x, y, 13, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
-  // aim state
-  const aim = mouse.overGL && overEnemy();
+  // what a left click would do right here
+  const at = mouse.overGL && inCombat() ? hover() : 'floor', aim = at === 'rival';
+  const word = aim ? attackName() : at === 'self' ? 'BURST' : at === 'sky' ? 'FLY' : '';
   g.strokeStyle = aim ? '#ff4060' : '#ffffff'; g.lineWidth = 2;
-  if (aim) { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); g.stroke(); }
-    g.fillStyle = '#ff4060'; g.font = '900 10px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(inReach() ? 'CLAW' : 'BREATH', x, y + 24); }
+  if (aim) for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); g.stroke(); }
+  else if (at === 'sky') { g.beginPath(); g.moveTo(x - 6, y + 3); g.lineTo(x, y - 5); g.lineTo(x + 6, y + 3); g.stroke(); }
   else { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 2, 0, Math.PI * 2); g.fill(); }
+  if (word) { g.fillStyle = word === 'SWOOP' || word === 'BURST' ? '#ffe36a' : aim ? '#ff4060' : '#ffffffb0'; g.font = '900 10px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, x, y + 24); }
   // what to do about the next hit
   if (cue && ahead > -0.15 && ahead <= 2.05) {
     g.font = '900 10px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1748,7 +1764,7 @@ function drawRadial(g) {
     if (good) { g.strokeStyle = '#7dffb0'; g.lineWidth = 3; g.stroke(); }
     if (i === player.color && !s) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
     g.globalAlpha = fade; g.fillStyle = '#000'; g.font = '900 11px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(i + 1, x + Math.cos(a) * (r0 + r1) / 2, y + Math.sin(a) * (r0 + r1) / 2);
+    g.fillText(NAMES[i][0], x + Math.cos(a) * (r0 + r1) / 2, y + Math.sin(a) * (r0 + r1) / 2);
   }
   g.globalAlpha = fade * 0.6; ring(g, x, y, r0 - 2, '#fff', 1, fade * 0.6);
   g.globalAlpha = 1;
@@ -1767,11 +1783,20 @@ function drawHitBar(g) {
   g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '700 9px Segoe UI'; g.textBaseline = 'middle';
   g.textAlign = 'right'; g.fillText('EARLY', cx - W - 10, y); g.textAlign = 'left'; g.fillText('LATE', cx + W + 10, y);
 }
+// a full meter puts the prompt on your dragon, not in a corner
+function drawBurstCue(g) {
+  const s = onScreen(player); if (!s) return;
+  const a = performance.now() / 1000, R = 62 + Math.sin(a * 6) * 5;
+  g.lineWidth = 5; for (let i = 0; i < 6; i++) { g.strokeStyle = HEX[i]; g.beginPath(); g.arc(s.x, s.y, R, a * 2 + i * Math.PI / 3, a * 2 + (i + 0.8) * Math.PI / 3); g.stroke(); }
+  g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 4; g.font = 'italic 900 15px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.strokeText('CLICK YOUR DRAGON', s.x, s.y - R - 16); g.fillText('CLICK YOUR DRAGON', s.x, s.y - R - 16);
+}
 function drawFx(st) {
   const g = fctx; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
   if (!playing()) return;
   drawHitBar(g);
   if (game.state === 'glyph' && game.glyph) drawGlyph(g, st);
+  if (burstReady()) drawBurstCue(g);
   drawTrail(g);
   if (radial) drawRadial(g);
   if (C.controls.cursorBeatRing && (mouse.overGL || radial || game.state === 'glyph')) drawCursor(g, st);
@@ -1791,7 +1816,7 @@ function updateHud(st) {
   $('comboLbl').textContent = `COMBO ×${comboMult().toFixed(1)}`;
   setBar('burstFill', player.burst / C.combo.meterMax);
   const ready = player.burst >= C.combo.meterMax && game.state === 'fight';
-  $('burstLbl').textContent = ready ? 'PRISMATIC BURST READY — CLICK HERE' : game.state === 'burst' ? 'PRISMATIC BURST' : '';
+  $('burstLbl').textContent = ready ? 'BURST READY: CLICK YOUR DRAGON' : game.state === 'burst' ? 'PRISMATIC BURST' : '';
   $('burstLbl').classList.toggle('ready', ready || game.state === 'burst');
   drawLane(st); drawWheel(); drawFx(st);
   $('flash').style.opacity = game.flash; game.flash *= 0.86;
